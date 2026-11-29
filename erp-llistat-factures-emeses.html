@@ -136,6 +136,7 @@ const toInp   = document.getElementById('ctrl-to');
 
 const isMonthly = (mode === 'monthly');
 const isClient  = (mode === 'client');
+const showConcepte = isClient && urlParams.get('concepte') === '1';
 const defaultFrom = urlParams.get('from') || (isClient ? '' : `${curYear}-01-01`);
 const defaultTo   = urlParams.get('to')   || (isClient ? '' : new Date().toISOString().slice(0,10));
 fromInp.value = defaultFrom;
@@ -162,6 +163,14 @@ if (isClient) {
     const cliParam = urlParams.get('client');
     if (cliParam) { ctrlClientSel.value = cliParam; loadData(); }
   });
+}
+if (showConcepte) {
+  const theadRow = document.querySelector('.fra-table thead tr');
+  const pjTh = theadRow.children[4]; // 0:IdClient 1:Client 2:NoFactura 3:DataFact 4:PJ
+  const th = document.createElement('th');
+  th.textContent = 'Concepte';
+  theadRow.insertBefore(th, pjTh.nextSibling);
+  document.getElementById('doc-title').textContent = 'FACTURES 1 CLIENT — CONCEPTES';
 }
 
 // (helpers de Neon a js/neon-client.js)
@@ -206,7 +215,7 @@ async function loadData() {
   document.getElementById('ctrl-status').textContent = '';
 
   try {
-    let qs = `select=*,clients(rao_social,codi),factura_lines(import_linia)&order=no_factura.asc,data_fra.asc`;
+    let qs = `select=*,clients(rao_social,codi),factura_lines(import_linia,descripcio,ordre)&order=no_factura.asc,data_fra.asc`;
     if (from) qs += `&data_fra=gte.${from}`;
     if (to)   qs += `&data_fra=lte.${to}`;
     if (clientId) qs += `&id_client=eq.${clientId}`;
@@ -248,12 +257,16 @@ function rowHtml(inv, extraClass='') {
   const codi   = inv.clients?.codi || inv.id_client || '';
   const client = inv.clients?.rao_social || '';
   const cls    = extraClass ? ` class="${extraClass}"` : '';
+  const conceptTd = showConcepte
+    ? `<td>${(inv.factura_lines||[]).slice().sort((a,b)=>(a.ordre||0)-(b.ordre||0)).map(l=>l.descripcio).filter(Boolean).join('; ') || '—'}</td>`
+    : '';
   return `<tr${cls}>
     <td>${codi}</td>
     <td>${client}</td>
     <td>${inv.no_factura || ''}</td>
     <td>${fDate(inv.data_fra)}</td>
     <td>${pj}</td>
+    ${conceptTd}
     <td class="r">${fN(base)}</td>
     <td class="r">${fN(iva)}</td>
     <td class="r">${irpf ? '-' + fN(irpf) : fN(0)}</td>
@@ -264,7 +277,7 @@ function rowHtml(inv, extraClass='') {
 
 function subtotalHtml(n, base, iva, irpf, total) {
   return `<tr class="subtotal">
-    <td class="lbl" colspan="5">No.factures: ${n}</td>
+    <td class="lbl" colspan="${showConcepte ? 6 : 5}">No.factures: ${n}</td>
     <td class="r">${fN(base)}</td>
     <td class="r">${fN(iva)}</td>
     <td class="r">${irpf ? '-' + fN(irpf) : fN(0)}</td>
@@ -317,7 +330,7 @@ function renderTable(rows) {
   tbody.innerHTML = html;
   tfoot.innerHTML = `<tr>
     <td colspan="4" style="font-style:italic">Total facturas: ${rows.length}</td>
-    <td></td>
+    <td colspan="${showConcepte ? 2 : 1}"></td>
     <td class="r">${fN(totBase)}</td>
     <td class="r">${fN(totIva)}</td>
     <td class="r">${totIrpf ? '-' + fN(totIrpf) : fN(0)}</td>
