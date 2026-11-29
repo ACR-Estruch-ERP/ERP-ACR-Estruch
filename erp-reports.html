@@ -213,6 +213,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
       <button class="main-tab" onclick="showTab('tab-mes')"><svg class="ti" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Per mes</button>
       <button class="main-tab" onclick="showTab('tab-clients')"><svg class="ti" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/></svg>Per clients</button>
       <button class="main-tab" onclick="showTab('tab-1client')"><svg class="ti" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>1 Client</button>
+      <button class="main-tab" onclick="showTab('tab-1client-cpt')"><svg class="ti" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>1 Client conceptes</button>
       <button class="main-tab" onclick="showTab('tab-pendent')"><svg class="ti" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pendent cobrament</button>
       <button class="main-tab" onclick="showTab('tab-pend1cli')"><svg class="ti" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pendent 1 client</button>
       <button class="main-tab" onclick="showTab('tab-projectes')"><svg class="ti" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/></svg>Estat Projectes</button>
@@ -328,6 +329,35 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
       <div class="report-area">
         <div class="report-header"><h2>Factures Client</h2></div>
         <div class="report-body" id="rpt-1client"><div class="rpt-empty"><div class="eico">🔍</div><p>Selecciona un client</p></div></div>
+      </div>
+    </div>
+
+    <!-- ══ TAB: FACTURES 1 CLIENT CONCEPTES ══ -->
+    <div class="tab-content" id="tab-1client-cpt">
+      <div class="print-header">
+        <div class="ph-logo"><div class="brand">ACR|Estruch</div><div class="tag">export &amp; consulting</div></div>
+        <div class="ph-info">Muntaner, 440, 1-1B · 08006 Barcelona<br>+34 609852478 · info@acrestruch.com</div>
+      </div>
+      <div class="report-selector">
+        <div class="report-selector-row">
+          <div class="form-group">
+            <label>Client</label>
+            <select id="sel-1cli-cpt" onchange="run1ClientCpt()"><option value="">— Selecciona —</option></select>
+          </div>
+          <div class="form-group">
+            <label>Des de</label>
+            <input type="date" id="c1cpt-de">
+          </div>
+          <div class="form-group">
+            <label>Fins a</label>
+            <input type="date" id="c1cpt-fins">
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="run1ClientCpt()">▶ Generar</button>
+        </div>
+      </div>
+      <div class="report-area">
+        <div class="report-header"><h2>Factures Client — Conceptes</h2></div>
+        <div class="report-body" id="rpt-1client-cpt"><div class="rpt-empty"><div class="eico">🔍</div><p>Selecciona un client</p></div></div>
       </div>
     </div>
 
@@ -834,6 +864,71 @@ async function run1Client(){
 }
 
 // ══════════════════════════════
+// FACTURES 1 CLIENT — CONCEPTES (llistat independent)
+// ══════════════════════════════
+async function run1ClientCpt(){
+  const cliId = document.getElementById('sel-1cli-cpt').value;
+  const el = document.getElementById('rpt-1client-cpt');
+  if(!cliId){ el.innerHTML='<div class="rpt-empty"><div class="eico">🔍</div><p>Selecciona un client</p></div>'; return; }
+  el.innerHTML='<div class="rpt-loading">⏳ Carregant...</div>';
+  try{
+    let qs = `select=*,clients(codi,rao_social,nif_vat),factura_lines(descripcio,ordre)&id_client=eq.${cliId}&order=data_fra.asc,no_factura.asc`;
+    const de = document.getElementById('c1cpt-de').value;
+    const fins = document.getElementById('c1cpt-fins').value;
+    if(de) qs += `&data_fra=gte.${de}`;
+    if(fins) qs += `&data_fra=lte.${fins}`;
+    const rows = await sbGet('factures', qs);
+    if(!rows.length){ el.innerHTML='<div class="rpt-empty"><div class="eico">📭</div><p>Sense factures</p></div>'; return; }
+    const cli = rows[0].clients||{};
+    let totBase=0,totIva=0,totIrpf=0,totImp=0,totCob=0;
+    let html=`<table class="rtbl"><thead><tr>
+      <th>IdCli</th><th>Client</th><th>NoFact</th><th>DataFact</th><th>PJ</th><th>Concepte</th>
+      <th class="r">Base Imp</th><th class="r">IVA</th><th class="r">IRPF</th>
+      <th class="r">Total Fra</th><th>DataCob</th><th class="r">Cobrat</th>
+    </tr></thead><tbody>`;
+    rows.forEach(r=>{
+      const bi=parseFloat(r.base_imposable)||0;
+      const iva=parseFloat(r.import_iva)||0;
+      const irpf=parseFloat(r.import_irpf)||0;
+      const imp=parseFloat(r.total_factura)||0;
+      const cob=parseFloat(r.import_cobrat)||0;
+      totBase+=bi; totIva+=iva; totIrpf+=irpf; totImp+=imp; totCob+=cob;
+      const concepte=(r.factura_lines||[])
+        .sort((a,b)=>(a.ordre||0)-(b.ordre||0))
+        .map(l=>l.descripcio).filter(Boolean).join('; ') || '—';
+      html+=`<tr>
+        <td>${cli.codi||'—'}</td>
+        <td>${cli.rao_social||'—'}</td>
+        <td class="bold">${r.no_factura}</td>
+        <td>${fd(r.data_fra)}</td>
+        <td>${r.id_projecte||'—'}</td>
+        <td>${concepte}</td>
+        <td class="r">${fm(bi)}</td>
+        <td class="r">${fm(iva)}</td>
+        <td class="r">${irpf?fm(irpf):'—'}</td>
+        <td class="r">${fm(imp)}</td>
+        <td>${fd(r.data_cob)}</td>
+        <td class="r">${cob?fm(cob):'—'}</td>
+      </tr>`;
+    });
+    const saldo = totCob - totImp;
+    html+=`</tbody><tfoot>
+      <tr class="total-final">
+        <td colspan="6">Total factures: ${rows.length}</td>
+        <td class="r">${fm(totBase)}</td><td class="r">${fm(totIva)}</td>
+        <td class="r">${fm(totIrpf)}</td><td class="r">${fm(totImp)}</td>
+        <td></td><td class="r">${fm(totCob)}</td>
+      </tr>
+      <tr class="subtotal">
+        <td colspan="11" style="text-align:right;font-weight:700">Saldo</td>
+        <td class="r ${saldo<0?'neg':'pos'}">${fm(saldo)}</td>
+      </tr>
+    </tfoot></table>`;
+    el.innerHTML=html;
+  }catch(e){ el.innerHTML=`<div class="rpt-empty">Error: ${e.message}</div>`; }
+}
+
+// ══════════════════════════════
 // PENDENT COBRAMENT
 // ══════════════════════════════
 async function runPendent(){
@@ -1129,7 +1224,7 @@ async function runRebut(){
 async function init(){
   try{
     const clis = await sbGet('clients','select=id,codi,rao_social&order=rao_social.asc');
-    ['sel-1cli','sel-pend1cli'].forEach(sid=>{
+    ['sel-1cli','sel-1cli-cpt','sel-pend1cli'].forEach(sid=>{
       const sel=document.getElementById(sid);
       clis.forEach(c=>{
         const o=document.createElement('option');
