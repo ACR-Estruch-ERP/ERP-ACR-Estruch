@@ -74,6 +74,10 @@
     .co-table th:nth-child(5),.co-table td:nth-child(5){width:6%}
     .co-table th:nth-child(6),.co-table td:nth-child(6){width:14%}
 
+    /* ── NOTES (s'imprimeixen a la factura) ── */
+    .notes-block{margin-top:5mm;font-size:8pt;color:#1a1a1a;white-space:pre-wrap;line-height:1.3}
+    .notes-block:empty{margin-top:0}
+
     /* ── FOOTER ── */
     .footer{margin-top:auto;padding-top:6mm}
     .footer-img{
@@ -131,6 +135,8 @@
     <div class="totals-block" id="totals-section"></div>
   </div>
 
+  <div class="notes-block" id="notes-block"></div>
+
   <div class="footer">
     <img src="footer-peu(ia)2.png" alt="Dades fiscals i bancàries" class="footer-img">
     <hr class="footer-sep">
@@ -149,7 +155,8 @@ const T = {
        forma_pag:'Forma de pagament', divisa:'Divisa', nref:'N/ref',
        idin:'IdIN', sref:'S/ref', banco:'Banco', bancag:'Banc Ag.',
        iban:'IBAN/BIC', swift:'Swift',
-       fra_num:'Factura número', art:'Article', desc:'Descripció',
+       fra_num:'Factura número', fra_num_rect:'Factura rectificativa número',
+       art:'Article', desc:'Descripció',
        qty:'Quantitat', uprice:'Preu unit.', disc:'Desc.%', amt_col:'Import',
        base:'Base Imposable', iva:'I.V.A.', irpf:'I.R.P.F.', total:'Total Factura',
        denom:'Denominació fiscal', nomcom:'Nom comercial' },
@@ -157,7 +164,8 @@ const T = {
        forma_pag:'Forma de pago', divisa:'Divisa', nref:'N/ref',
        idin:'IdIN', sref:'S/ref', banco:'Banco', bancag:'Suc./Ag.',
        iban:'IBAN/BIC', swift:'Swift',
-       fra_num:'Factura número', art:'Artículo', desc:'Descripción',
+       fra_num:'Factura número', fra_num_rect:'Factura rectificativa número',
+       art:'Artículo', desc:'Descripción',
        qty:'Cantidad', uprice:'Precio unit.', disc:'Dto.%', amt_col:'Importe',
        base:'Base Imponible', iva:'I.V.A.', irpf:'I.R.P.F.', total:'Total Factura',
        denom:'Denominación fiscal', nomcom:'Nombre comercial' },
@@ -165,7 +173,8 @@ const T = {
        forma_pag:'Payment method', divisa:'Currency', nref:'Ref.',
        idin:'IdIN', sref:'Your ref.', banco:'Bank', bancag:'Branch',
        iban:'IBAN/BIC', swift:'Swift',
-       fra_num:'Invoice no.', art:'Item', desc:'Description',
+       fra_num:'Invoice no.', fra_num_rect:'Credit note no.',
+       art:'Item', desc:'Description',
        qty:'Qty', uprice:'Unit price', disc:'Disc.%', amt_col:'Amount',
        base:'Subtotal', iva:'VAT', irpf:'Withholding tax', total:'Invoice Total',
        denom:'Legal entity', nomcom:'Trading name' },
@@ -173,7 +182,8 @@ const T = {
        forma_pag:'Mode de paiement', divisa:'Devise', nref:'Réf.',
        idin:'IdIN', sref:'Votre réf.', banco:'Banque', bancag:'Agence',
        iban:'IBAN/BIC', swift:'Swift',
-       fra_num:'Facture numéro', art:'Article', desc:'Description',
+       fra_num:'Facture numéro', fra_num_rect:'Facture rectificative numéro',
+       art:'Article', desc:'Description',
        qty:'Quantité', uprice:'Prix unit.', disc:'Rem.%', amt_col:'Montant',
        base:'Base imposable', iva:'T.V.A.', irpf:'Retenue à la source', total:'Total Facture',
        denom:'Dénomination fiscale', nomcom:'Nom commercial' },
@@ -181,7 +191,8 @@ const T = {
        forma_pag:'Zahlungsmethode', divisa:'Währung', nref:'Ref.',
        idin:'IdIN', sref:'Ihre Ref.', banco:'Bank', bancag:'Filiale',
        iban:'IBAN/BIC', swift:'Swift',
-       fra_num:'Rechnung Nr.', art:'Artikel', desc:'Beschreibung',
+       fra_num:'Rechnung Nr.', fra_num_rect:'Rechnungskorrektur Nr.',
+       art:'Artikel', desc:'Beschreibung',
        qty:'Menge', uprice:'Stückpreis', disc:'Rabatt%', amt_col:'Betrag',
        base:'Nettobetrag', iva:'MwSt.', irpf:'Quellensteuer', total:'Gesamtbetrag',
        denom:'Steuerliche Bezeichnung', nomcom:'Handelsname' },
@@ -224,6 +235,10 @@ async function load(){
     }
     const inv = fras[0];
     document.getElementById('fra-num-val').textContent = noFra;
+
+    // Rectificativa: títol diferent ("Factura rectificativa número X")
+    const isRect = !!inv.rectifica_factura || /^RECT/i.test(String(inv.estat||''));
+    document.getElementById('lbl-fra-num').textContent = isRect ? (t.fra_num_rect || t.fra_num) : t.fra_num;
 
     // Detect SV/CO from invoice classe_fra if not in URL
     const tipusEfectiu = params.get('tipus') ? isCO : (inv.classe_fra||'SV') === 'CO';
@@ -334,6 +349,9 @@ async function load(){
       html += `<div class="tot-row tot-grand"><span class="tl">${t.total}</span><span class="tv">${fN(total)} EUR</span></div>`;
       document.getElementById('totals-section').innerHTML = html;
     }
+
+    // ── NOTES (s'imprimeixen a la factura) ──
+    document.getElementById('notes-block').innerHTML = inv.notes ? esc(inv.notes) : '';
 
   }catch(e){
     console.error(e);
