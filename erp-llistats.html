@@ -199,6 +199,58 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
   </div>
 </div>
 
+<!-- ── MODAL: Imprimir Factures (grup, entre dates) ── -->
+<div id="modal-imprimir-grup" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModalGrup()">
+  <div class="modal-box">
+    <div class="modal-title">🖨️ Imprimir Factures (grup)</div>
+
+    <div class="modal-field">
+      <label>Data inici</label>
+      <input id="inp-grup-from" type="date">
+    </div>
+    <div class="modal-field">
+      <label>Data fi</label>
+      <input id="inp-grup-to" type="date">
+    </div>
+    <div class="modal-field">
+      <label>Idioma</label>
+      <select id="sel-lang-grup">
+        <option value="ca">Català (CA)</option>
+        <option value="es">Castellà (ES)</option>
+        <option value="en">Anglès (EN)</option>
+        <option value="fr">Francès (FR)</option>
+        <option value="de">Alemany (DE)</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-sm" style="background:#f1f3f5;color:var(--text)" onclick="closeModalGrup()">Cancel·lar</button>
+      <button class="btn btn-sm" onclick="obriGrupFactures()">Obrir previsualització →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: Imprimir Factures Rebudes (grup, entre dates) ── -->
+<div id="modal-imprimir-rebudes" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModalRebudes()">
+  <div class="modal-box">
+    <div class="modal-title">🖨️ Imprimir Factures Rebudes (grup)</div>
+
+    <div class="modal-field">
+      <label>Data inici</label>
+      <input id="inp-reb-from" type="date">
+    </div>
+    <div class="modal-field">
+      <label>Data fi</label>
+      <input id="inp-reb-to" type="date">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-sm" style="background:#f1f3f5;color:var(--text)" onclick="closeModalRebudes()">Cancel·lar</button>
+      <button class="btn btn-sm" onclick="obriGrupRebudes()">Obrir llistat →</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="js/neon-client.js"></script>
@@ -212,6 +264,7 @@ const GRUPS = {
         nom: 'Facturació',
         items: [
           { nom: 'Imprimir Factura', action: 'openImprimirFactura' },
+          { nom: 'Imprimir Factures (grup)', action: 'openImprimirGrupFactures' },
           { nom: 'Imprimir Factura ProForma' },
           { nom: 'Imprimir Factura Rectificativa', cls: 'c-blue' },
           { nom: 'Pendent Facturar' },
@@ -269,6 +322,7 @@ const GRUPS = {
         items: [
           { nom: 'Llistat factures Rebudes', cls: 'c-red' },
           { nom: 'Llistat factures Rebudes TOT mes', url: 'erp-llistat-factures-rebudes.html', target: '_blank' },
+          { nom: 'Imprimir Factures Rebudes (grup)', action: 'openImprimirGrupRebudes' },
           { nom: 'Factures Rebudes pendents pagament' },
           { nom: 'Factures 1 Proveïdor' },
           { nom: 'Balanç 1 Proveïdor' },
@@ -478,6 +532,45 @@ function obriPrevisualitzacio() {
   if (!no) { toast('Indica el número de factura', 'err'); return; }
   closeModal();
   window.open(`erp-factura-print.html?no=${encodeURIComponent(no)}&lang=${encodeURIComponent(lang)}`, '_blank');
+}
+
+// ── MODAL: IMPRIMIR FACTURES (GRUP, ENTRE DATES) ───────────────────────────
+function defaultRange(fromId, toId) {
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById(fromId).value = today.slice(0, 8) + '01';
+  document.getElementById(toId).value = today;
+}
+
+function openImprimirGrupFactures() {
+  document.getElementById('modal-imprimir-grup').style.display = 'flex';
+  defaultRange('inp-grup-from', 'inp-grup-to');
+}
+function closeModalGrup() {
+  document.getElementById('modal-imprimir-grup').style.display = 'none';
+}
+function obriGrupFactures() {
+  const from = document.getElementById('inp-grup-from').value;
+  const to   = document.getElementById('inp-grup-to').value;
+  const lang = document.getElementById('sel-lang-grup').value;
+  if (!from || !to) { toast('Indica les dues dates', 'err'); return; }
+  closeModalGrup();
+  window.open(`erp-factura-print.html?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&lang=${encodeURIComponent(lang)}`, '_blank');
+}
+
+// ── MODAL: IMPRIMIR FACTURES REBUDES (GRUP, ENTRE DATES) ───────────────────
+function openImprimirGrupRebudes() {
+  document.getElementById('modal-imprimir-rebudes').style.display = 'flex';
+  defaultRange('inp-reb-from', 'inp-reb-to');
+}
+function closeModalRebudes() {
+  document.getElementById('modal-imprimir-rebudes').style.display = 'none';
+}
+function obriGrupRebudes() {
+  const from = document.getElementById('inp-reb-from').value;
+  const to   = document.getElementById('inp-reb-to').value;
+  if (!from || !to) { toast('Indica les dues dates', 'err'); return; }
+  closeModalRebudes();
+  window.open(`erp-llistat-factures-rebudes.html?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, '_blank');
 }
 
 // ── INIT ───────────────────────────────────────────────────────────────────

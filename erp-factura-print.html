@@ -104,7 +104,8 @@
     @media print{
       body{background:#fff}
       .btn-print{display:none}
-      .page{margin:0;padding:15mm 20mm 6.5mm;width:100%;height:auto;min-height:297mm}
+      .page{margin:0;padding:15mm 20mm 6.5mm;width:100%;height:auto;min-height:297mm;page-break-after:always}
+      .page:last-child{page-break-after:auto}
       .logo{margin-bottom:16.2mm}
       @page{size:A4;margin:0}
     }
@@ -114,38 +115,7 @@
 
 <button class="btn-print" onclick="window.print()">Imprimir</button>
 
-<div class="page">
-  <div class="logo" id="logo-block">
-    <img src="logo.png" alt="ACR Estruch">
-  </div>
-
-  <div class="lbl-factura" id="lbl-factura">FACTURA</div>
-
-  <div class="client-block" id="client-block"></div>
-
-  <div class="info-grid" id="info-grid"></div>
-
-  <div class="fra-num-line">
-    <span class="lbl" id="lbl-fra-num">Factura num.</span>
-    <span class="val" id="fra-num-val"></span>
-  </div>
-
-  <div class="invoice-body">
-    <div id="lines-section"></div>
-    <div class="totals-block" id="totals-section"></div>
-  </div>
-
-  <div class="notes-block" id="notes-block"></div>
-
-  <div class="footer">
-    <img src="footer-peu(ia)2.png" alt="Dades fiscals i bancàries" class="footer-img">
-    <hr class="footer-sep">
-    <div class="footer-addr">
-      Muntaner, 440, 1-1B &nbsp;|&nbsp; 08006 Barcelona &nbsp;|&nbsp;
-      +34 609852478 &nbsp;|&nbsp; info@acrestruch.com &nbsp;|&nbsp; www.acrestruch.com
-    </div>
-  </div>
-</div>
+<div id="pages"></div>
 
 <script src="js/neon-client.js"></script>
 <script>
@@ -208,155 +178,200 @@ function infoRow(k, v){
   return `<span class="ik">${esc(k)}</span><span class="iv">${esc(v)}</span>`;
 }
 
+// ── Construeix el bloc .page d'UNA factura (reutilitzat per impressió individual i en grup) ──
+function buildPageHtml(inv, lines, cli, prj, t, lang, tipusEfectiu){
+  const isRect = !!inv.rectifica_factura || /^RECT/i.test(String(inv.estat||''));
+  const fraNumLbl = isRect ? (t.fra_num_rect || t.fra_num) : t.fra_num;
+
+  // ── CLIENT BLOCK ──
+  let clientHtml = '';
+  if(cli){
+    const adr = [cli.adreca, [cli.cp, cli.ciutat].filter(Boolean).join(' ')].filter(Boolean);
+    clientHtml =
+      `<div class="cli-code">${esc(cli.codi||'')}</div>
+       <div class="cli-name">${esc(cli.rao_social||'')}</div>
+       ${cli.nif_vat?`<div class="cli-nif">${esc(cli.nif_vat)}</div>`:''}
+       ${adr.map(l=>`<div>${esc(l)}</div>`).join('')}
+       ${cli.pais?`<div>${esc(cli.pais)}</div>`:''}`;
+  } else if(inv.id_client){
+    clientHtml = `<div class="cli-code" style="color:#c00">Client ${esc(inv.id_client)} no trobat</div>`;
+  }
+
+  // ── INFO GRID ──
+  const nrefVal = inv.n_ref || inv.id_projecte || '';
+  const prjDesc = prj ? prj.Descripcio : '';
+  const idIN    = inv.id || '';
+  const nrefHtml = `<span class="ik">${esc(t.nref)}</span><span class="iv">${esc(nrefVal)}${prjDesc?`<span class="nref-desc">${esc(prjDesc)}</span>`:''}</span>`;
+  const infoGridHtml = `
+    <div class="info-col">
+      ${infoRow(t.data_fra,  fd(inv.data_fra))}
+      ${infoRow(t.data_venc, fd(inv.data_venciment))}
+      ${infoRow(t.forma_pag, inv.forma_pag||'')}
+      ${infoRow(t.divisa,    inv.divisa||'EUR')}
+    </div>
+    <div class="info-col">
+      ${nrefHtml}
+      ${infoRow(t.idin, idIN)}
+      ${infoRow(t.sref, inv.s_ref||'')}
+    </div>
+    <div class="info-col">
+      ${infoRow(t.banco,  inv.banc||'')}
+      ${infoRow(t.bancag, inv.banc_ag||'')}
+      ${infoRow(t.iban,   inv.iban_bic||'')}
+      ${infoRow(t.swift,  inv.swift||'')}
+    </div>`;
+
+  // ── TOTALS (sempre calculats des de línies + %, mai des dels camps agregats de BD) ──
+  const ivaPct  = +(inv.tipus_iva  ?? 21);
+  const irpfPct = +(inv.tipus_irpf ?? 0);
+  const base    = lines.reduce((s,l)=>s+(+(l.import_linia)||0),0) || +(inv.base_imposable) || 0;
+  const ivaAmt  = base * ivaPct  / 100;
+  const irpfAmt = base * irpfPct / 100;
+  const total   = base + ivaAmt - irpfAmt;
+  const fullBreakdown = (lang === 'ca' || lang === 'es');
+
+  // ── LINES ──
+  let linesHtml, totalsHtml='', totalsHidden=false;
+  if(tipusEfectiu){
+    // CO: totals dins el <tfoot> de la mateixa taula → alineació perfecta amb columna Import
+    let tfoot = '<tfoot>';
+    if(fullBreakdown){
+      tfoot += `<tr><td colspan="5" class="r">${t.base}</td><td class="r">${fN(base)} EUR</td></tr>`;
+      if(ivaPct)  tfoot += `<tr><td colspan="5" class="r">${fN(ivaPct,0)}% ${t.iva}</td><td class="r">${fN(ivaAmt)} EUR</td></tr>`;
+      if(irpfPct) tfoot += `<tr><td colspan="5" class="r neg">${fN(irpfPct,0)}% ${t.irpf}</td><td class="r neg">-${fN(Math.abs(irpfAmt))} EUR</td></tr>`;
+      tfoot += `<tr><td colspan="5" class="r">${t.total}</td><td class="r">${fN(total)} EUR</td></tr>`;
+    } else {
+      tfoot += `<tr><td colspan="5" class="r">${t.total}</td><td class="r">${fN(total)} EUR</td></tr>`;
+    }
+    tfoot += '</tfoot>';
+    let h = `<table class="co-table"><thead><tr>
+        <th>${esc(t.art)}</th><th>${esc(t.desc)}</th>
+        <th class="r">${esc(t.qty)}</th><th class="r">${esc(t.uprice)}</th>
+        <th class="r">${esc(t.disc)}</th><th class="r">${esc(t.amt_col)}</th>
+      </tr></thead><tbody>`;
+    lines.forEach(l=>{
+      h += `<tr>
+        <td>${esc(l.article||'')}</td><td>${esc(l.descripcio||'')}</td>
+        <td class="r">${fN(l.quantitat)}</td><td class="r">${fN(l.preu_unitari,4)}</td>
+        <td class="r">${fN(l.descompte,0)}</td><td class="r">${fLineAmt(l.import_linia)}</td>
+      </tr>`;
+    });
+    h += `</tbody>${tfoot}</table>`;
+    linesHtml = h;
+    totalsHidden = true;
+  } else {
+    // SV: format simple + bloc de totals independent
+    linesHtml = lines.map(l=>`
+      <div class="line-row">
+        <div class="line-desc">${esc(l.descripcio||'')}</div>
+        <div class="line-amt">${fLineAmt(l.import_linia)}</div>
+      </div>`).join('');
+    if(fullBreakdown){
+      totalsHtml += `<div class="tot-row"><span class="tl">${t.base}</span><span class="tv">${fN(base)} EUR</span></div>`;
+      if(ivaPct)  totalsHtml += `<div class="tot-row"><span class="tl">${fN(ivaPct,0)}% ${t.iva}</span><span class="tv">${fN(ivaAmt)} EUR</span></div>`;
+      if(irpfPct) totalsHtml += `<div class="tot-row"><span class="tl">${fN(irpfPct,0)}% ${t.irpf}</span><span class="tv neg">-${fN(Math.abs(irpfAmt))} EUR</span></div>`;
+    }
+    totalsHtml += `<div class="tot-row tot-grand"><span class="tl">${t.total}</span><span class="tv">${fN(total)} EUR</span></div>`;
+  }
+
+  return `<div class="page">
+    <div class="logo"><img src="logo.png" alt="ACR Estruch"></div>
+    <div class="lbl-factura">${esc(t.factura)}</div>
+    <div class="client-block">${clientHtml}</div>
+    <div class="info-grid">${infoGridHtml}</div>
+    <div class="fra-num-line">
+      <span class="lbl">${esc(fraNumLbl)}</span>
+      <span class="val">${esc(inv.no_factura ?? '')}</span>
+    </div>
+    <div class="invoice-body">
+      <div>${linesHtml}</div>
+      <div class="totals-block"${totalsHidden?' style="display:none"':''}>${totalsHtml}</div>
+    </div>
+    <div class="notes-block">${inv.notes ? esc(inv.notes) : ''}</div>
+    <div class="footer">
+      <img src="footer-peu(ia)2.png" alt="Dades fiscals i bancàries" class="footer-img">
+      <hr class="footer-sep">
+      <div class="footer-addr">
+        Muntaner, 440, 1-1B &nbsp;|&nbsp; 08006 Barcelona &nbsp;|&nbsp;
+        +34 609852478 &nbsp;|&nbsp; info@acrestruch.com &nbsp;|&nbsp; www.acrestruch.com
+      </div>
+    </div>
+  </div>`;
+}
+
+function errPage(msg){ return `<div class="page"><div class="fra-num-line"><span class="val">${esc(msg)}</span></div></div>`; }
+
 async function load(){
   if(!requireAuth()) return;
   const params = new URLSearchParams(location.search);
   const noFra  = params.get('no');
+  const from   = params.get('from');
+  const to     = params.get('to');
   const lang   = params.get('lang') || 'ca';
   const t      = T[lang] || T.ca;
   const isCO   = (params.get('tipus')||'').toUpperCase() === 'CO';
+  const container = document.getElementById('pages');
 
-  if(!noFra){ document.getElementById('fra-num-val').textContent = '—'; return; }
-  document.title = `${t.factura} ${noFra}`;
+  // ── MODE 1: una sola factura (?no=) ──
+  if(noFra){
+    document.title = `${t.factura} ${noFra}`;
+    try{
+      const [fras, lines] = await Promise.all([
+        sbGet('factures', `no_factura=eq.${encodeURIComponent(noFra)}&limit=1`),
+        sbGet('factura_lines', `no_factura=eq.${encodeURIComponent(noFra)}&order=ordre`),
+      ]);
+      if(!fras.length){ container.innerHTML = errPage(`${noFra} — no trobada`); return; }
+      const inv = fras[0];
+      const tipusEfectiu = params.get('tipus') ? isCO : (inv.classe_fra||'SV') === 'CO';
 
-  // Apply static labels
-  document.getElementById('lbl-factura').textContent  = t.factura;
-  document.getElementById('lbl-fra-num').textContent  = t.fra_num;
-
-  try{
-    const [fras, lines] = await Promise.all([
-      sbGet('factures', `no_factura=eq.${encodeURIComponent(noFra)}&limit=1`),
-      sbGet('factura_lines', `no_factura=eq.${encodeURIComponent(noFra)}&order=ordre`),
-    ]);
-
-    if(!fras.length){
-      document.getElementById('fra-num-val').textContent = `${noFra} — no trobada`;
-      return;
+      const [cliArr, prjArr] = await Promise.all([
+        inv.id_client
+          ? sbGet('clients', `id=eq.${inv.id_client}&select=codi,rao_social,nif_vat,adreca,cp,ciutat,pais&limit=1`)
+          : Promise.resolve([]),
+        inv.n_ref
+          ? sbGet('projectes', `IdPJ=eq.${encodeURIComponent(inv.n_ref)}&select=IdPJ,Descripcio&limit=1`)
+          : Promise.resolve([]),
+      ]);
+      container.innerHTML = buildPageHtml(inv, lines, cliArr[0]||null, prjArr[0]||null, t, lang, tipusEfectiu);
+    }catch(e){
+      console.error(e);
+      container.innerHTML = errPage('Error: '+e.message);
     }
-    const inv = fras[0];
-    document.getElementById('fra-num-val').textContent = noFra;
-
-    // Rectificativa: títol diferent ("Factura rectificativa número X")
-    const isRect = !!inv.rectifica_factura || /^RECT/i.test(String(inv.estat||''));
-    document.getElementById('lbl-fra-num').textContent = isRect ? (t.fra_num_rect || t.fra_num) : t.fra_num;
-
-    // Detect SV/CO from invoice classe_fra if not in URL
-    const tipusEfectiu = params.get('tipus') ? isCO : (inv.classe_fra||'SV') === 'CO';
-
-    // ── CLIENT + PROJECTE en paral·lel ──
-    const [cliArr, prjArr] = await Promise.all([
-      inv.id_client
-        ? sbGet('clients', `id=eq.${inv.id_client}&select=codi,rao_social,nif_vat,adreca,cp,ciutat,pais&limit=1`)
-        : Promise.resolve([]),
-      inv.n_ref
-        ? sbGet('projectes', `IdPJ=eq.${encodeURIComponent(inv.n_ref)}&select=IdPJ,Descripcio&limit=1`)
-        : Promise.resolve([]),
-    ]);
-    const cli = cliArr[0] || null;
-    const prj = prjArr[0] || null;
-
-    // ── CLIENT BLOCK ──
-    const cb = document.getElementById('client-block');
-    if(cli){
-      const adr = [cli.adreca, [cli.cp, cli.ciutat].filter(Boolean).join(' ')].filter(Boolean);
-      cb.innerHTML =
-        `<div class="cli-code">${esc(cli.codi||'')}</div>
-         <div class="cli-name">${esc(cli.rao_social||'')}</div>
-         ${cli.nif_vat?`<div class="cli-nif">${esc(cli.nif_vat)}</div>`:''}
-         ${adr.map(l=>`<div>${esc(l)}</div>`).join('')}
-         ${cli.pais?`<div>${esc(cli.pais)}</div>`:''}`;
-    } else if(inv.id_client){
-      cb.innerHTML = `<div class="cli-code" style="color:#c00">Client ${inv.id_client} no trobat</div>`;
-    }
-
-    // ── INFO GRID ──
-    const nrefVal = inv.n_ref || inv.id_projecte || '';
-    const prjDesc = prj ? prj.Descripcio : '';
-    const idIN    = inv.id || '';
-
-    // N/ref: codi a la 1a línia, descripció indentada a sota (span.nref-desc = display:block)
-    const nrefHtml = `<span class="ik">${esc(t.nref)}</span><span class="iv">${esc(nrefVal)}${prjDesc?`<span class="nref-desc">${esc(prjDesc)}</span>`:''}</span>`;
-
-    document.getElementById('info-grid').innerHTML = `
-      <div class="info-col">
-        ${infoRow(t.data_fra,  fd(inv.data_fra))}
-        ${infoRow(t.data_venc, fd(inv.data_venciment))}
-        ${infoRow(t.forma_pag, inv.forma_pag||'')}
-        ${infoRow(t.divisa,    inv.divisa||'EUR')}
-      </div>
-      <div class="info-col">
-        ${nrefHtml}
-        ${infoRow(t.idin, idIN)}
-        ${infoRow(t.sref, inv.s_ref||'')}
-      </div>
-      <div class="info-col">
-        ${infoRow(t.banco,  inv.banc||'')}
-        ${infoRow(t.bancag, inv.banc_ag||'')}
-        ${infoRow(t.iban,   inv.iban_bic||'')}
-        ${infoRow(t.swift,  inv.swift||'')}
-      </div>`;
-
-    // ── TOTALS (sempre calculats des de línies + %, mai des dels camps agregats de BD) ──
-    const ivaPct  = +(inv.tipus_iva  ?? 21);
-    const irpfPct = +(inv.tipus_irpf ?? 0);
-    const base    = lines.reduce((s,l)=>s+(+(l.import_linia)||0),0) || +(inv.base_imposable) || 0;
-    const ivaAmt  = base * ivaPct  / 100;
-    const irpfAmt = base * irpfPct / 100;
-    const total   = base + ivaAmt - irpfAmt;
-    const fullBreakdown = (lang === 'ca' || lang === 'es');
-
-    // ── LINES ──
-    if(tipusEfectiu){
-      // CO: totals dins el <tfoot> de la mateixa taula → alineació perfecta amb columna Import
-      let tfoot = '<tfoot>';
-      if(fullBreakdown){
-        tfoot += `<tr><td colspan="5" class="r">${t.base}</td><td class="r">${fN(base)} EUR</td></tr>`;
-        if(ivaPct)  tfoot += `<tr><td colspan="5" class="r">${fN(ivaPct,0)}% ${t.iva}</td><td class="r">${fN(ivaAmt)} EUR</td></tr>`;
-        if(irpfPct) tfoot += `<tr><td colspan="5" class="r neg">${fN(irpfPct,0)}% ${t.irpf}</td><td class="r neg">-${fN(Math.abs(irpfAmt))} EUR</td></tr>`;
-        tfoot += `<tr><td colspan="5" class="r">${t.total}</td><td class="r">${fN(total)} EUR</td></tr>`;
-      } else {
-        tfoot += `<tr><td colspan="5" class="r">${t.total}</td><td class="r">${fN(total)} EUR</td></tr>`;
-      }
-      tfoot += '</tfoot>';
-      let h = `<table class="co-table"><thead><tr>
-          <th>${esc(t.art)}</th><th>${esc(t.desc)}</th>
-          <th class="r">${esc(t.qty)}</th><th class="r">${esc(t.uprice)}</th>
-          <th class="r">${esc(t.disc)}</th><th class="r">${esc(t.amt_col)}</th>
-        </tr></thead><tbody>`;
-      lines.forEach(l=>{
-        h += `<tr>
-          <td>${esc(l.article||'')}</td><td>${esc(l.descripcio||'')}</td>
-          <td class="r">${fN(l.quantitat)}</td><td class="r">${fN(l.preu_unitari,4)}</td>
-          <td class="r">${fN(l.descompte,0)}</td><td class="r">${fLineAmt(l.import_linia)}</td>
-        </tr>`;
-      });
-      h += `</tbody>${tfoot}</table>`;
-      document.getElementById('lines-section').innerHTML = h;
-      document.getElementById('totals-section').style.display = 'none';
-    } else {
-      // SV: format simple + bloc de totals independent
-      document.getElementById('lines-section').innerHTML = lines.map(l=>`
-        <div class="line-row">
-          <div class="line-desc">${esc(l.descripcio||'')}</div>
-          <div class="line-amt">${fLineAmt(l.import_linia)}</div>
-        </div>`).join('');
-      let html = '';
-      if(fullBreakdown){
-        html += `<div class="tot-row"><span class="tl">${t.base}</span><span class="tv">${fN(base)} EUR</span></div>`;
-        if(ivaPct)  html += `<div class="tot-row"><span class="tl">${fN(ivaPct,0)}% ${t.iva}</span><span class="tv">${fN(ivaAmt)} EUR</span></div>`;
-        if(irpfPct) html += `<div class="tot-row"><span class="tl">${fN(irpfPct,0)}% ${t.irpf}</span><span class="tv neg">-${fN(Math.abs(irpfAmt))} EUR</span></div>`;
-      }
-      html += `<div class="tot-row tot-grand"><span class="tl">${t.total}</span><span class="tv">${fN(total)} EUR</span></div>`;
-      document.getElementById('totals-section').innerHTML = html;
-    }
-
-    // ── NOTES (s'imprimeixen a la factura) ──
-    document.getElementById('notes-block').innerHTML = inv.notes ? esc(inv.notes) : '';
-
-  }catch(e){
-    console.error(e);
-    document.getElementById('fra-num-val').textContent += ' — Error: '+e.message;
+    return;
   }
+
+  // ── MODE 2: grup de factures entre dates (?from=&to=) ──
+  if(from && to){
+    document.title = `${t.factura} ${from} — ${to}`;
+    try{
+      const invs = await sbGet('factures', `data_fra=gte.${from}&data_fra=lte.${to}&order=data_fra.asc,no_factura.asc`);
+      if(!invs.length){ container.innerHTML = errPage(`Cap factura entre ${from} i ${to}`); return; }
+
+      const nos = invs.map(i=>i.no_factura);
+      const [allLines, clients, projectes] = await Promise.all([
+        sbGet('factura_lines', `no_factura=in.(${nos.join(',')})&order=ordre`),
+        sbGet('clients', 'select=id,codi,rao_social,nif_vat,adreca,cp,ciutat,pais'),
+        sbGet('projectes', 'select=IdPJ,Descripcio'),
+      ]);
+      const linesByNo={}; allLines.forEach(l=>{ (linesByNo[l.no_factura]=linesByNo[l.no_factura]||[]).push(l); });
+      const cliById={};   clients.forEach(c=>cliById[c.id]=c);
+      const prjById={};   projectes.forEach(p=>prjById[p.IdPJ]=p);
+
+      container.innerHTML = invs.map(inv=>{
+        const lines = linesByNo[inv.no_factura]||[];
+        const cli   = inv.id_client ? (cliById[inv.id_client]||null) : null;
+        const prj   = inv.n_ref ? (prjById[inv.n_ref]||null) : null;
+        const tipusEfectiu = params.get('tipus') ? isCO : (inv.classe_fra||'SV') === 'CO';
+        return buildPageHtml(inv, lines, cli, prj, t, lang, tipusEfectiu);
+      }).join('');
+    }catch(e){
+      console.error(e);
+      container.innerHTML = errPage('Error: '+e.message);
+    }
+    return;
+  }
+
+  container.innerHTML = errPage('—');
 }
 
 load();
