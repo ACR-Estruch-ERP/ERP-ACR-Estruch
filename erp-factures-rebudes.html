@@ -639,7 +639,9 @@ function toggleYear(year){
 
 // ── ESTAT ──
 function getEstat(fr){
-  if(estatCode(fr.estat)==='PAG') return 'PAG';
+  const total=parseFloat(fr.total_factura)||0;
+  const pagat=parseFloat(fr.import_pagat)||0;
+  if(total>0 && pagat>=total-0.01) return 'PAG';
   const today=new Date(); today.setHours(0,0,0,0);
   if(!fr.data_termini1) return 'PEND';
   const t=new Date(fr.data_termini1+'T00:00:00');
@@ -772,7 +774,7 @@ function renderTable(rows){
         <td onclick="event.stopPropagation()" style="white-space:nowrap">
           <button class="btn-ico" style="margin-left:0" onclick="openModal(${fr.id})" title="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
           <button class="btn-ico" onclick="duplicarFra(${fr.id})" title="Duplicar"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
-          ${['PAG'].includes(estatCode(fr.estat))
+          ${['PAG'].includes(getEstat(fr))
             ? `<button class="btn-ico" title="No es pot eliminar" disabled><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
             : `<button class="btn-ico" onclick="confirmDel(${fr.id})" title="Eliminar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
           }
