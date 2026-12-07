@@ -641,7 +641,8 @@ function toggleYear(year){
 function getEstat(fr){
   const total=parseFloat(fr.total_factura)||0;
   const pagat=parseFloat(fr.import_pagat)||0;
-  if(total>0 && pagat>=total-0.01) return 'PAG';
+  if(total<=0) return 'PAG'; // res a pagar (abonament/ajust): no compta com a pendent
+  if(pagat>=total-0.01) return 'PAG';
   const today=new Date(); today.setHours(0,0,0,0);
   if(!fr.data_termini1) return 'PEND';
   const t=new Date(fr.data_termini1+'T00:00:00');
