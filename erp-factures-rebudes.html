@@ -997,8 +997,9 @@ async function addPagament(){
       // Actualitzar import_pagat i estat
       const pagat=curPagaments.reduce((s,p)=>s+(p.import||0),0);
       const ivaPc=parseFloat(document.getElementById('t-iva-pct').value)||0;
-      const tot=Math.round((curBi+curBi*ivaPc/100)*100)/100;
-      const nouCode=pagat>=tot?'PAG':pagat>0?'PARC':'PEND';
+      const irpfPc=parseFloat(document.getElementById('t-irpf-pct').value)||0;
+      const tot=Math.round((curBi+curBi*ivaPc/100-curBi*irpfPc/100)*100)/100;
+      const nouCode=pagat>=tot-0.01?'PAG':pagat>0?'PARC':'PEND';
       setEstatSel('m-estat',nouCode);
       const nouEstat=document.getElementById('m-estat').value||nouCode;
       await sbPatch('factures_rebudes',curId,{import_pagat:pagat,estat:nouEstat});
@@ -1066,8 +1067,9 @@ async function delPagament(i){
   if(curId){
     const pagat=curPagaments.reduce((s,p)=>s+(p.import||0),0);
     const ivaPc=parseFloat(document.getElementById('t-iva-pct').value)||0;
-    const tot=Math.round((curBi+curBi*ivaPc/100)*100)/100;
-    const nouCode=pagat>=tot&&tot>0?'PAG':pagat>0?'PARC':'PEND';
+    const irpfPc=parseFloat(document.getElementById('t-irpf-pct').value)||0;
+    const tot=Math.round((curBi+curBi*ivaPc/100-curBi*irpfPc/100)*100)/100;
+    const nouCode=pagat>=tot-0.01&&tot>0?'PAG':pagat>0?'PARC':'PEND';
     setEstatSel('m-estat',nouCode);
     const nouEstat=document.getElementById('m-estat').value||nouCode;
     await sbPatch('factures_rebudes',curId,{import_pagat:pagat,estat:nouEstat});
@@ -1156,8 +1158,10 @@ async function saveFactura(){
   const dataFra=document.getElementById('m-data').value;
   if(!noFra||!dataFra){ toast('Número i data obligatoris','err'); return; }
   const ivaPc=parseFloat(document.getElementById('t-iva-pct').value)||0;
+  const irpfPc=parseFloat(document.getElementById('t-irpf-pct').value)||0;
   const iva=Math.round(curBi*ivaPc/100*100)/100;
-  const tot=Math.round((curBi+iva)*100)/100;
+  const irpf=Math.round(curBi*irpfPc/100*100)/100;
+  const tot=Math.round((curBi+iva-irpf)*100)/100;
   const pagat=curPagaments.reduce((s,p)=>s+(p.import||0),0);
   const idProv=document.getElementById('m-prov').value;
   const data={
@@ -1178,8 +1182,8 @@ async function saveFactura(){
     import_pagat:pagat,
     concepte:document.getElementById('m-concepte').value||null,
     notes:document.getElementById('m-notes').value||null,
-    tipus_irpf:parseFloat(document.getElementById('t-irpf-pct').value)||0,
-    import_irpf:Math.round(curBi*(parseFloat(document.getElementById('t-irpf-pct').value)||0)/100*100)/100,
+    tipus_irpf:irpfPc,
+    import_irpf:irpf,
     compte_prov:document.getElementById('m-cte-prov').value,
     compte_despeses:document.getElementById('m-cte-desp').value,
     compte_iva_sup:document.getElementById('m-cte-iva').value,
