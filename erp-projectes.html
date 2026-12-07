@@ -84,6 +84,7 @@ table.main-tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout
 .est.warn{color:#F59E0B}
 .est.no{color:#DC2626}
 .est.blue{color:#236EFA;border-color:#236EFA}
+.est.purple{color:#7C3AED;border-color:#7C3AED}
 .notes-badge{display:inline-flex;align-items:center;margin-left:6px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.2px;white-space:nowrap;background:var(--accent);color:#fff;cursor:pointer;border:none}
 .notes-badge:hover{opacity:.85}
 .note-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9000;align-items:center;justify-content:center}
@@ -100,6 +101,7 @@ th.amt{text-align:right}
 .br{background:var(--red-bg);color:var(--red-txt)}
 .bx{background:var(--grey-bg);color:var(--grey-txt)}
 .bdark{background:var(--blue);color:#fff}
+.bpurple{background:#EDE4FB;color:#6D28D9}
 .empty{text-align:center;padding:50px 20px;color:var(--muted)}
 .empty .eico{font-size:42px;margin-bottom:12px;opacity:.5}
 .empty p{margin-bottom:14px;font-size:14px}
@@ -147,12 +149,7 @@ input[type=number]{-moz-appearance:textfield}
 .main-tbl thead th{position:sticky;top:0;z-index:3;background:var(--white)}
 
 /* swimlane */
-.swim-board{display:flex;gap:14px;align-items:flex-start;height:calc(100vh - 340px)}
-.swim-archive{display:flex;gap:14px;margin-top:14px}
-.swim-archive-zone{flex:1;border:2px dashed var(--border);border-radius:var(--r);padding:14px 18px;display:flex;align-items:center;gap:10px;background:var(--white);transition:background .15s,border-color .15s}
-.swim-archive-zone.drag-over{background:var(--accent-soft)}
-.swim-archive-icon{font-size:18px;font-weight:700}
-.swim-archive-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;flex:1;color:var(--muted)}
+.swim-board{display:flex;gap:14px;align-items:flex-start;height:calc(100vh - 280px)}
 .swim-lane{flex:1 1 0;min-width:0;border-radius:var(--r);border:1px solid var(--border);display:flex;flex-direction:column;height:100%;background:var(--white);box-shadow:var(--shadow)}
 .swim-lane-header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0;border-radius:var(--r) var(--r) 0 0}
 .swim-lane-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
@@ -220,7 +217,7 @@ input[type=number]{-moz-appearance:textfield}
 
     <div class="stats-row">
       <div class="stat g">
-        <div class="stat-label">Actius</div>
+        <div class="stat-label">On going</div>
         <div class="stat-value" id="s-act">—</div>
         <div class="stat-sub" id="s-act-e">—</div>
         <div class="ring"><svg width="90" height="90"><circle cx="45" cy="45" r="39" fill="none" stroke="#E7E9ED" stroke-width="4"/><circle id="r-act-c" cx="45" cy="45" r="39" fill="none" stroke="#236EFA" stroke-width="4" stroke-linecap="round" stroke-dasharray="245.0" stroke-dashoffset="245.0"/></svg><span id="r-act-t">0%</span></div>
@@ -661,14 +658,16 @@ const fe=(n,d=2)=>(n||0).toLocaleString('ca-ES',{minimumFractionDigits:d,maximum
 const fd=d=>d?new Date(d+'T00:00:00').toLocaleDateString('ca-ES',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
 
 const ESTAT_MAP={
-  'ACTIU':      ['bg','ACT'],
+  'ON GOING':   ['bg','ONG'],
+  'RECURRENT':  ['bpurple','REC'],
   'COMPLETAT':  ['bdark','COM'],
   'PAUSAT':     ['by','PAU'],
   'CANCEL·LAT': ['br','CAN'],
 };
 
 const EST_MAP={
-  'ACTIU':      ['ok','ACT'],
+  'ON GOING':   ['ok','ONG'],
+  'RECURRENT':  ['purple','REC'],
   'COMPLETAT':  ['blue','COMP'],
   'PAUSAT':     ['warn','PEND'],
   'CANCEL·LAT': ['no','CAN'],
@@ -777,16 +776,22 @@ async function loadProjectes(){
   }catch(e){toast('Error: '+e.message,'err');allPJ=[];renderTable([]);}
 }
 
-// ── VISTA SWIMLANE (per estat, drag & drop) ──
+// ── VISTA SWIMLANE (Recurrents/On going/Pausat/Completat/Cancel·lat, drag & drop) ──
 const ESTAT_LANES=[
-  {key:'ACTIU',      label:'Actiu',      color:'#16A34A'},
+  {key:'ON GOING',   label:'On going',   color:'#16A34A'},
+  {key:'RECURRENT',  label:'Recurrents', color:'#7C3AED'},
   {key:'PAUSAT',     label:'Pausat',     color:'#F59E0B'},
+  {key:'COMPLETAT',  label:'Completat',  color:'#236EFA'},
+  {key:'CANCEL·LAT', label:'Cancel·lat', color:'#DC2626'},
 ];
-const ARCHIVE_LANES=[
-  {key:'COMPLETAT',  label:'Completat',  color:'#236EFA', icon:'✓'},
-  {key:'CANCEL·LAT', label:'Cancel·lat', color:'#DC2626', icon:'✕'},
-];
+const ARXIU_DIES=7; // Completat/Cancel·lat queden visibles al tauler nomes aquests dies
 let currentView='table', dragIdPJ=null;
+
+function dinsArxiu(dataStr){
+  if(!dataStr) return false;
+  const dies=(Date.now()-new Date(dataStr+'T00:00:00').getTime())/864e5;
+  return dies<=ARXIU_DIES;
+}
 
 function toggleView(){
   currentView = currentView==='table' ? 'swimlane' : 'table';
@@ -822,51 +827,49 @@ function swimCardHtml(p){
   </div>`;
 }
 
-async function dropOnEstat(newEstat){
+async function dropOnLane(laneKey){
   const idpj=dragIdPJ; dragIdPJ=null;
   if(!idpj) return;
   const p=allPJ.find(x=>x.IdPJ===idpj);
-  if(!p||p.estat===newEstat) return;
-  const data={estat:newEstat};
-  if(newEstat!=='ACTIU' && !p.data_finalitzat) data.data_finalitzat=new Date().toISOString().split('T')[0];
+  if(!p||(p.estat||'ON GOING')===laneKey) return;
+  const data={estat:laneKey};
+  if(laneKey!=='ON GOING' && laneKey!=='RECURRENT' && !p.data_finalitzat) data.data_finalitzat=new Date().toISOString().split('T')[0];
   try{
     await sbPatch('projectes',idpj,data);
-    toast('Estat actualitzat a '+newEstat,'ok');
+    toast('Estat actualitzat a '+laneKey,'ok');
     await loadProjectes();
   }catch(err){ toast('Error: '+err.message,'err'); }
 }
 
 function renderSwimlane(){
   const rows=getFilteredPJ();
-  const byEstat={};
-  [...ESTAT_LANES,...ARCHIVE_LANES].forEach(l=>byEstat[l.key]=[]);
-  rows.forEach(p=>{ const k=p.estat||'ACTIU'; (byEstat[k]=byEstat[k]||[]).push(p); });
+  const byLane={};
+  ESTAT_LANES.forEach(l=>byLane[l.key]=[]);
+  rows.forEach(p=>{
+    const k=p.estat||'ON GOING';
+    if((k==='COMPLETAT'||k==='CANCEL·LAT') && !dinsArxiu(p.data_finalitzat)) return;
+    (byLane[k]=byLane[k]||[]).push(p);
+  });
 
   const wrap=document.getElementById('view-swimlane');
   wrap.innerHTML=`<div class="swim-board">${ESTAT_LANES.map(lane=>{
-    const items=byEstat[lane.key]||[];
+    const items=byLane[lane.key]||[];
     return `<div class="swim-lane">
       <div class="swim-lane-header" style="border-top:3px solid ${lane.color}">
         <span class="swim-lane-dot" style="background:${lane.color}"></span>
         <span class="swim-lane-name" style="color:${lane.color}">${lane.label}</span>
         <span class="swim-lane-count">${items.length}</span>
       </div>
-      <div class="swim-cards" data-estat="${lane.key}">${items.map(swimCardHtml).join('')}</div>
+      <div class="swim-cards" data-lane="${lane.key}">${items.map(swimCardHtml).join('')}</div>
     </div>`;
-  }).join('')}</div>
-  <div class="swim-archive">${ARCHIVE_LANES.map(lane=>`
-    <div class="swim-archive-zone" data-estat="${lane.key}" style="border-color:${lane.color}">
-      <span class="swim-archive-icon" style="color:${lane.color}">${lane.icon}</span>
-      <span class="swim-archive-label" style="color:${lane.color}">Arrossega aquí per marcar ${lane.label}</span>
-      <span class="swim-lane-count">${(byEstat[lane.key]||[]).length}</span>
-    </div>`).join('')}</div>`;
+  }).join('')}</div>`;
 
-  wrap.querySelectorAll('.swim-cards, .swim-archive-zone').forEach(zone=>{
+  wrap.querySelectorAll('.swim-cards').forEach(zone=>{
     zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.classList.add('drag-over'); });
     zone.addEventListener('dragleave', ()=>zone.classList.remove('drag-over'));
     zone.addEventListener('drop', e=>{
       e.preventDefault(); zone.classList.remove('drag-over');
-      dropOnEstat(zone.dataset.estat);
+      dropOnLane(zone.dataset.lane);
     });
   });
 
@@ -922,7 +925,7 @@ function renderStats(){
   let act=0,actE=0,com=0,comE=0,pau=0,pauE=0;
   allPJ.forEach(p=>{
     const imp=parseFloat(p.import)||0;
-    if(p.estat==='ACTIU'){act++;actE+=imp;}
+    if(p.estat==='ON GOING'){act++;actE+=imp;}
     else if(p.estat==='COMPLETAT'){com++;comE+=imp;}
     else if(p.estat==='PAUSAT'){pau++;pauE+=imp;}
   });
@@ -1057,7 +1060,7 @@ function fillForm(p){
   s('m-resp-email',p.RespeMailPJ);
   s('m-resp-web',p.RespWebPJ);
   s('m-tipus-pj',p.TipusPJ);
-  s('m-estat',p.estat||'ACTIU');
+  s('m-estat',p.estat||'ON GOING');
   s('m-data-entrada',p.data_entrada);
   s('m-data-finalitzat',p.data_finalitzat);
   document.querySelectorAll('input[name="m-facturar"]').forEach(r=>r.checked=r.value===(p.facturar||''));
@@ -1102,7 +1105,7 @@ function resetForm(){
   .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   const _s=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
   _s('m-carpeta','ACR');
-  _s('m-estat','ACTIU');
+  _s('m-estat','ON GOING');
   _s('m-import','0,00');
   _s('m-en-pc',0);_s('m-dg-pc',0);_s('m-cb-pc',0);_s('m-acr-pc',0);
   _s('m-en-nom','0,00');_s('m-dg-nom','0,00');_s('m-cb-nom','0,00');_s('m-acr-nom','0,00');
@@ -1118,7 +1121,7 @@ function resetForm(){
 function onEstatChange(){
   updateBadge();
   const estat=document.getElementById('m-estat').value;
-  if(estat!=='ACTIU'){
+  if(estat!=='ON GOING' && estat!=='RECURRENT'){
     const fins=document.getElementById('m-data-finalitzat');
     if(fins&&!fins.value)fins.value=new Date().toISOString().split('T')[0];
   }
@@ -1126,7 +1129,7 @@ function onEstatChange(){
 
 function onDataEntradaChange(){
   const val=document.getElementById('m-data-entrada').value;
-  if(val){document.getElementById('m-estat').value='ACTIU';updateBadge();}
+  if(val){document.getElementById('m-estat').value='ON GOING';updateBadge();}
 }
 
 function updateBadge(){

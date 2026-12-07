@@ -121,7 +121,8 @@ function fDate(s){
 function fmtIdPJ(id){ return id ? String(id).padStart(8,'0') : '—'; }
 
 function estatIco(estat){
-  if(estat==='ACTIU')        return '<span class="estat-ico actiu">✓</span>';
+  if(estat==='ON GOING')     return '<span class="estat-ico actiu">✓</span>';
+  if(estat==='RECURRENT')    return '<span class="estat-ico actiu">✓</span>';
   if(estat==='COMPLETAT')    return '<span class="estat-ico completat">✓</span>';
   if(estat==='PAUSAT')       return '<span class="estat-ico pausat">~</span>';
   if(estat==='CANCEL·LAT')   return '<span class="estat-ico cancelat">✗</span>';
