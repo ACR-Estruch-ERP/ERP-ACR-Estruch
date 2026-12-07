@@ -145,6 +145,33 @@ input[type=number]{-moz-appearance:textfield}
 /* sticky header */
 .tbl-wrap{overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 280px)}
 .main-tbl thead th{position:sticky;top:0;z-index:3;background:var(--white)}
+
+/* swimlane */
+.swim-board{display:flex;gap:14px;align-items:flex-start;height:calc(100vh - 340px)}
+.swim-archive{display:flex;gap:14px;margin-top:14px}
+.swim-archive-zone{flex:1;border:2px dashed var(--border);border-radius:var(--r);padding:14px 18px;display:flex;align-items:center;gap:10px;background:var(--white);transition:background .15s,border-color .15s}
+.swim-archive-zone.drag-over{background:var(--accent-soft)}
+.swim-archive-icon{font-size:18px;font-weight:700}
+.swim-archive-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;flex:1;color:var(--muted)}
+.swim-lane{flex:1 1 0;min-width:0;border-radius:var(--r);border:1px solid var(--border);display:flex;flex-direction:column;height:100%;background:var(--white);box-shadow:var(--shadow)}
+.swim-lane-header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0;border-radius:var(--r) var(--r) 0 0}
+.swim-lane-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.swim-lane-name{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.swim-lane-count{margin-left:auto;font-size:11px;color:var(--muted);font-weight:600;background:var(--bg);border-radius:10px;padding:1px 9px;flex-shrink:0}
+.swim-cards{display:flex;flex-direction:column;gap:9px;padding:10px;overflow-y:auto;flex:1;min-height:80px;transition:background .15s}
+.swim-cards.drag-over{background:var(--accent-soft)}
+.swim-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:grab;transition:border-color .15s,box-shadow .15s,transform .1s}
+.swim-card:active{cursor:grabbing}
+.swim-card.dragging{opacity:.4}
+.swim-card:hover{border-color:var(--accent);box-shadow:0 3px 10px rgba(35,110,250,.12);transform:translateY(-1px)}
+.swim-card-top{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.swim-card-id{font-size:11px;font-weight:700;color:var(--muted)}
+.swim-card-top .icon-btn{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:2px 5px;border-radius:4px}
+.swim-card-top .icon-btn:hover{background:var(--accent-soft);color:var(--accent)}
+.swim-card-name{font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:4px;line-height:1.35}
+.swim-card-client{font-size:11px;color:var(--muted);margin-bottom:6px}
+.swim-card-bottom{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
+.swim-card-amt{font-weight:700;color:var(--text)}
 </style>
 </head>
 <body>
@@ -184,6 +211,7 @@ input[type=number]{-moz-appearance:textfield}
     <h1>Projectes</h1>
     <button class="btn btn-secondary btn-sm" style="border-color:var(--border);color:var(--text)" onclick="refreshData()">↻ Actualitzar</button>
     <button class="btn btn-secondary btn-sm" style="border-color:var(--border);color:var(--text)" onclick="exportProjectesExcel()"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:#9CA3AF;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel</button>
+    <button class="btn btn-sm" id="btn-view-toggle" style="background:var(--accent-soft);color:var(--accent);border:1.5px solid var(--accent)" onclick="toggleView()">🗂 Swimlane</button>
     <button class="btn btn-primary" onclick="openModal(null)">+ Nou projecte</button>
     <span id="user-email" style="font-size:12px;color:var(--muted);margin-right:4px"></span>
     <button class="btn btn-sm" style="background:#fff;color:#DC2626;border:1px solid var(--border);margin-right:4px" onclick="doLogout()"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:#DC2626;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Sortir</button>
@@ -231,6 +259,7 @@ input[type=number]{-moz-appearance:textfield}
       </div>
     </div>
 
+    <div id="view-table">
     <div class="card">
       <div class="tbl-wrap">
         <table class="main-tbl">
@@ -261,6 +290,8 @@ input[type=number]{-moz-appearance:textfield}
         </table>
       </div>
     </div>
+    </div>
+    <div id="view-swimlane" style="display:none"></div>
   </div>
 </main>
 </div>
@@ -742,7 +773,107 @@ async function loadProjectes(){
   try{
     allPJ=await sbGet('projectes','select=*&order=IdPJ.desc.nullslast');
     renderStats(); renderTable(allPJ);
+    if(currentView==='swimlane') renderSwimlane();
   }catch(e){toast('Error: '+e.message,'err');allPJ=[];renderTable([]);}
+}
+
+// ── VISTA SWIMLANE (per estat, drag & drop) ──
+const ESTAT_LANES=[
+  {key:'ACTIU',      label:'Actiu',      color:'#16A34A'},
+  {key:'PAUSAT',     label:'Pausat',     color:'#F59E0B'},
+];
+const ARCHIVE_LANES=[
+  {key:'COMPLETAT',  label:'Completat',  color:'#236EFA', icon:'✓'},
+  {key:'CANCEL·LAT', label:'Cancel·lat', color:'#DC2626', icon:'✕'},
+];
+let currentView='table', dragIdPJ=null;
+
+function toggleView(){
+  currentView = currentView==='table' ? 'swimlane' : 'table';
+  document.getElementById('view-table').style.display    = currentView==='table'    ? '' : 'none';
+  document.getElementById('view-swimlane').style.display  = currentView==='swimlane' ? '' : 'none';
+  document.getElementById('btn-view-toggle').textContent  = currentView==='table' ? '🗂 Swimlane' : '📋 Taula';
+  if(currentView==='swimlane') renderSwimlane();
+}
+
+function getFilteredPJ(){
+  const cerca=document.getElementById('f-cerca').value.toLowerCase().trim();
+  const estat=document.getElementById('f-estat').value;
+  return allPJ.filter(p=>{
+    const mc=!cerca||(p.IdPJ||'').toLowerCase().includes(cerca)||(p.Descripcio||'').toLowerCase().includes(cerca)||(p.client||'').toLowerCase().includes(cerca);
+    const me=!estat||p.estat===estat;
+    return mc&&me;
+  });
+}
+
+function swimCardHtml(p){
+  const dates=(p.data_entrada||p.data_finalitzat)?`${fd(p.data_entrada)} → ${fd(p.data_finalitzat)}`:'—';
+  return `<div class="swim-card" draggable="true" data-idpj="${p.IdPJ}">
+    <div class="swim-card-top">
+      <span class="swim-card-id">${fmtIdPJ(p.IdPJ)}</span>
+      <button class="icon-btn" title="Editar" onclick="event.stopPropagation();openModal('${p.IdPJ}')">✎</button>
+    </div>
+    <div class="swim-card-name" title="${p.Descripcio||''}">${p.Descripcio||'—'}</div>
+    <div class="swim-card-client">${p.client||'—'}</div>
+    <div class="swim-card-bottom">
+      <span class="swim-card-amt">${fe(p.import)} €</span>
+      <span class="swim-card-date">${dates}</span>
+    </div>
+  </div>`;
+}
+
+async function dropOnEstat(newEstat){
+  const idpj=dragIdPJ; dragIdPJ=null;
+  if(!idpj) return;
+  const p=allPJ.find(x=>x.IdPJ===idpj);
+  if(!p||p.estat===newEstat) return;
+  const data={estat:newEstat};
+  if(newEstat!=='ACTIU' && !p.data_finalitzat) data.data_finalitzat=new Date().toISOString().split('T')[0];
+  try{
+    await sbPatch('projectes',idpj,data);
+    toast('Estat actualitzat a '+newEstat,'ok');
+    await loadProjectes();
+  }catch(err){ toast('Error: '+err.message,'err'); }
+}
+
+function renderSwimlane(){
+  const rows=getFilteredPJ();
+  const byEstat={};
+  [...ESTAT_LANES,...ARCHIVE_LANES].forEach(l=>byEstat[l.key]=[]);
+  rows.forEach(p=>{ const k=p.estat||'ACTIU'; (byEstat[k]=byEstat[k]||[]).push(p); });
+
+  const wrap=document.getElementById('view-swimlane');
+  wrap.innerHTML=`<div class="swim-board">${ESTAT_LANES.map(lane=>{
+    const items=byEstat[lane.key]||[];
+    return `<div class="swim-lane">
+      <div class="swim-lane-header" style="border-top:3px solid ${lane.color}">
+        <span class="swim-lane-dot" style="background:${lane.color}"></span>
+        <span class="swim-lane-name" style="color:${lane.color}">${lane.label}</span>
+        <span class="swim-lane-count">${items.length}</span>
+      </div>
+      <div class="swim-cards" data-estat="${lane.key}">${items.map(swimCardHtml).join('')}</div>
+    </div>`;
+  }).join('')}</div>
+  <div class="swim-archive">${ARCHIVE_LANES.map(lane=>`
+    <div class="swim-archive-zone" data-estat="${lane.key}" style="border-color:${lane.color}">
+      <span class="swim-archive-icon" style="color:${lane.color}">${lane.icon}</span>
+      <span class="swim-archive-label" style="color:${lane.color}">Arrossega aquí per marcar ${lane.label}</span>
+      <span class="swim-lane-count">${(byEstat[lane.key]||[]).length}</span>
+    </div>`).join('')}</div>`;
+
+  wrap.querySelectorAll('.swim-cards, .swim-archive-zone').forEach(zone=>{
+    zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', ()=>zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e=>{
+      e.preventDefault(); zone.classList.remove('drag-over');
+      dropOnEstat(zone.dataset.estat);
+    });
+  });
+
+  wrap.querySelectorAll('.swim-card').forEach(card=>{
+    card.addEventListener('dragstart', ()=>{ dragIdPJ=card.dataset.idpj; card.classList.add('dragging'); });
+    card.addEventListener('dragend', ()=>card.classList.remove('dragging'));
+  });
 }
 
 async function refreshData(){toast('Actualitzant...','inf');await loadProjectes();toast('Actualitzat','ok');}
@@ -871,16 +1002,10 @@ function toggleYear(yy){
 }
 
 function applyFilters(){
-  const cerca=document.getElementById('f-cerca').value.toLowerCase().trim();
-  const estat=document.getElementById('f-estat').value;
-  const res=allPJ.filter(p=>{
-    const mc=!cerca||(p.IdPJ||'').toLowerCase().includes(cerca)||(p.Descripcio||'').toLowerCase().includes(cerca)||(p.client||'').toLowerCase().includes(cerca);
-    const me=!estat||p.estat===estat;
-    return mc&&me;
-  });
-  renderTable(res);
+  renderTable(getFilteredPJ());
+  if(currentView==='swimlane') renderSwimlane();
 }
-function clearFilters(){document.getElementById('f-cerca').value='';document.getElementById('f-estat').value='';renderTable(allPJ);}
+function clearFilters(){document.getElementById('f-cerca').value='';document.getElementById('f-estat').value='';renderTable(allPJ);if(currentView==='swimlane') renderSwimlane();}
 
 function nextIdPJ(){
   const aa=String(new Date().getFullYear()).slice(-2);
