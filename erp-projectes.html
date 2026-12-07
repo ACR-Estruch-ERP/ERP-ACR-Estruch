@@ -237,11 +237,12 @@ input[type=number]{-moz-appearance:textfield}
         <div class="ring"><svg width="90" height="90"><circle cx="45" cy="45" r="39" fill="none" stroke="#E7E9ED" stroke-width="4"/><circle id="r-pau-c" cx="45" cy="45" r="39" fill="none" stroke="#236EFA" stroke-width="4" stroke-linecap="round" stroke-dasharray="245.0" stroke-dashoffset="245.0"/></svg><span id="r-pau-t">0%</span></div>
         <div class="stat-icon">⏸</div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Valor total actius</div>
-        <div class="stat-value" id="s-val" style="font-size:18px">—</div>
-        <div class="stat-sub">import projectes actius</div>
-        <div class="stat-icon">💶</div>
+      <div class="stat" style="border-top-color:#7C3AED">
+        <div class="stat-label">Recurrents</div>
+        <div class="stat-value" id="s-rec">—</div>
+        <div class="stat-sub" id="s-rec-e">—</div>
+        <div class="ring"><svg width="90" height="90"><circle cx="45" cy="45" r="39" fill="none" stroke="#E7E9ED" stroke-width="4"/><circle id="r-rec-c" cx="45" cy="45" r="39" fill="none" stroke="#7C3AED" stroke-width="4" stroke-linecap="round" stroke-dasharray="245.0" stroke-dashoffset="245.0"/></svg><span id="r-rec-t">0%</span></div>
+        <div class="stat-icon">🔁</div>
       </div>
     </div>
 
@@ -922,12 +923,13 @@ function exportProjectesExcel(){
 }
 
 function renderStats(){
-  let act=0,actE=0,com=0,comE=0,pau=0,pauE=0;
+  let act=0,actE=0,com=0,comE=0,pau=0,pauE=0,rec=0,recE=0;
   allPJ.forEach(p=>{
     const imp=parseFloat(p.import)||0;
     if(p.estat==='ON GOING'){act++;actE+=imp;}
     else if(p.estat==='COMPLETAT'){com++;comE+=imp;}
     else if(p.estat==='PAUSAT'){pau++;pauE+=imp;}
+    else if(p.estat==='RECURRENT'){rec++;recE+=imp;}
   });
   document.getElementById('s-act').textContent=act;
   document.getElementById('s-act-e').textContent=fe(actE)+' €';
@@ -935,7 +937,8 @@ function renderStats(){
   document.getElementById('s-com-e').textContent=fe(comE)+' €';
   document.getElementById('s-pau').textContent=pau;
   document.getElementById('s-pau-e').textContent=fe(pauE)+' €';
-  document.getElementById('s-val').textContent=fe(actE)+' €';
+  document.getElementById('s-rec').textContent=rec;
+  document.getElementById('s-rec-e').textContent=fe(recE)+' €';
   const setRing=(id,n)=>{
     const pc=allPJ.length?n/allPJ.length*100:0;
     document.getElementById(`r-${id}-c`).style.strokeDashoffset=245.0*(1-pc/100);
@@ -944,6 +947,7 @@ function renderStats(){
   setRing('act',act);
   setRing('com',com);
   setRing('pau',pau);
+  setRing('rec',rec);
 }
 
 function showNote(idpj){
