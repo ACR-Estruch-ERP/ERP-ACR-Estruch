@@ -284,12 +284,6 @@ function estatCodeFra(v){
   const c=String(v).split(' ')[0];
   return {COBRAT:'COB',PENDENT:'PEND',PARCIAL:'PARC',RECTIFICATIVA:'RECTF',PROF:'PROF'}[c]||c;
 }
-function estatCodeReb(v){
-  if(!v)return'PEND';
-  const c=String(v).split(' ')[0];
-  return {PAGAT:'PAG',PENDENT:'PEND',PARCIALMENT:'PARC',VENCUDA:'VENC'}[c]||c;
-}
-
 function getEstatFra(inv){
   const code=estatCodeFra(inv.estat);
   if(code==='COB'||code==='RECTF'||code==='PROF')return'COBRAT';
@@ -340,8 +334,8 @@ async function init(){
     // KPIs factures rebudes
     let pagar=0,pagarE=0;
     reb.forEach(f=>{
-      const pagat=estatCodeReb(f.estat)==='PAG'||(f.import_pagat||0)>=(f.total_factura||0)&&(f.total_factura||0)>0;
-      if(!pagat){pagar++;pagarE+=(f.total_factura||0)-(f.import_pagat||0);}
+      const total=f.total_factura||0, pagatImp=f.import_pagat||0;
+      if(total>0 && (total-pagatImp)>0.01){ pagar++; pagarE+=total-pagatImp; }
     });
     document.getElementById('k-pagar').textContent=pagar;
     document.getElementById('k-pagar-e').textContent=fe(pagarE)+' €';
@@ -409,7 +403,7 @@ async function init(){
 
     // Factures rebudes properes
     const rebProp=reb.filter(f=>{
-      if(estatCodeReb(f.estat)==='PAG'||(f.import_pagat||0)>=(f.total_factura||0)&&(f.total_factura||0)>0)return false;
+      if(!((f.total_factura||0)>0 && ((f.total_factura||0)-(f.import_pagat||0))>0.01))return false;
       if(!f.data_termini1)return true;
       const t=new Date(f.data_termini1+'T00:00:00');
       return t<=in30;
