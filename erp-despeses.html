@@ -8,19 +8,20 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --blue:#00387C;--blue-mid:#1a54a0;--blue-light:#e8f0fb;--blue-dim:#d0e0f5;
-  --bg:#F4F6F8;--white:#fff;--border:#E7E9ED;--border-light:#E7E9ED;
+  --bg:#ffffff;--white:#fff;--border:#E7E9ED;--border-light:#E7E9ED;
   --text:#1D2433;--muted:#6B7280;--red:#c0392b;--red-bg:#f8d7da;--red-txt:#721c24;
   --green:#1a8c42;--green-bg:#d4edda;--green-txt:#155724;
   --accent:#236EFA;--accent-soft:#EAF1FF;
-  --sidebar:220px;--topbar:64px;--r:10px;--shadow:0 4px 16px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.04);
+  --sidebar:220px;--topbar:64px;--r:14px;--shadow:0 4px 18px rgba(16,24,40,.07),0 1px 3px rgba(16,24,40,.04);
+  --sidebar-bg:#F9F9F9;
 }
 body{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
 #app{display:flex;height:100vh}
 
 /* SIDEBAR */
-#sidebar{width:var(--sidebar);background:#fff;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;padding-top:20px}
+#sidebar{width:var(--sidebar);background:var(--sidebar-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;padding-top:20px}
 #logo-area{padding:0 20px 22px;cursor:pointer}
-.logo-main{font-size:18px;font-weight:700;color:var(--blue);letter-spacing:-.3px;line-height:1.1}
+.logo-main{font-size:18px;font-weight:600;color:var(--blue);letter-spacing:-.3px;line-height:1.1}
 .logo-main .sep{display:none}
 .logo-sub{font-size:10.5px;color:var(--muted);margin-top:4px}
 #nav{padding:6px 0;flex:1}
@@ -38,8 +39,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;background:var(-
 
 /* MAIN */
 #main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;background:var(--bg)}
-#topbar{height:var(--topbar);background:var(--bg);display:flex;align-items:center;padding:0 32px;gap:12px;flex-shrink:0}
-#topbar h1{font-size:18px;font-weight:700;color:var(--blue);flex:1}
+#topbar{height:var(--topbar);background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 32px;gap:12px;flex-shrink:0}
+#topbar h1{font-size:18px;font-weight:600;color:var(--blue);flex:1}
 .btn-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;margin-left:4px;padding:0;border:1px solid var(--border);border-radius:6px;background:#fff;color:#9CA3AF;cursor:pointer}
 .btn-ico:hover{color:var(--text);border-color:#D1D5DB}
 .btn-ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

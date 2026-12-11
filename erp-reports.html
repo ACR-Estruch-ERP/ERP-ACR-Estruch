@@ -10,7 +10,7 @@
   --blue:#00387C;
   --blue-mid:#1a54a0;
   --blue-light:#e8f0fb;
-  --bg:#F4F6F8;
+  --bg:#ffffff;
   --white:#fff;
   --border:#dee2e6;
   --border-light:#eaeef2;
@@ -22,16 +22,17 @@
   --green-bg:#d4edda;
   --sidebar:220px;
   --topbar:58px;
-  --r:6px;
-  --shadow:0 1px 4px rgba(0,0,0,.1),0 4px 12px rgba(0,0,0,.06);
+  --r:14px;
+  --shadow:0 4px 18px rgba(16,24,40,.07),0 1px 3px rgba(16,24,40,.04);
+  --sidebar-bg:#F9F9F9;
 }
 body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
 #app{display:flex;height:100vh}
 
 /* SIDEBAR */
-#sidebar{width:var(--sidebar);background:#fff;border-right:1px solid #EDE9E4;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+#sidebar{width:var(--sidebar);background:var(--sidebar-bg);border-right:1px solid #EDE9E4;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
 #logo-area{padding:18px 16px 16px;border-bottom:1px solid #EDE9E4;cursor:default}
-.logo-main{font-size:18px;font-weight:700;color:var(--blue);letter-spacing:-.3px;line-height:1.1}
+.logo-main{font-size:18px;font-weight:600;color:var(--blue);letter-spacing:-.3px;line-height:1.1}
 .logo-main .sep{color:#9ca3af;font-weight:300;margin:0 1px}
 .logo-sub{font-size:10.5px;color:#6b7280;margin-top:3px;letter-spacing:.3px;font-style:italic}
 #nav{padding:10px 0;flex:1}
@@ -48,7 +49,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
 /* MAIN */
 #main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
 #topbar{height:var(--topbar);background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:12px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-#topbar h1{font-size:17px;font-weight:700;color:var(--blue);flex:1}
+#topbar h1{font-size:17px;font-weight:600;color:var(--blue);flex:1}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:var(--r);border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap}
 .btn-primary{background:#236EFA;color:#fff}
 .btn-primary:hover{background:#1f5fd6}
@@ -82,7 +83,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
 /* REPORT AREA */
 .report-area{background:#fff;border-radius:var(--r);box-shadow:var(--shadow)}
 .report-header{padding:14px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;gap:10px}
-.report-header h2{font-size:14px;font-weight:700;color:var(--blue);flex:1;text-transform:uppercase;letter-spacing:.3px}
+.report-header h2{font-size:14px;font-weight:600;color:var(--blue);flex:1;text-transform:uppercase;letter-spacing:.3px}
 .report-body{padding:0;max-height:calc(100vh - 300px);overflow-y:auto;overflow-x:auto}
 
 /* TAULA REPORT */
