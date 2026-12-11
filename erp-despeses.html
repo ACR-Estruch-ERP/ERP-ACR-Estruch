@@ -59,7 +59,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;background:var(-
 .main-tabs{display:flex;background:#fff;border-bottom:2px solid var(--border);padding:0 22px;gap:2px;flex-shrink:0}
 .main-tab{padding:12px 18px;border:none;background:none;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;font-weight:500;transition:all .15s;white-space:nowrap}
 .main-tab:hover{color:var(--blue)}
-.main-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.main-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
 
 .tab-content{display:none;padding:20px 22px;overflow-y:auto;height:calc(100vh - 120px)}
 .tab-content.active{display:block}
@@ -91,7 +91,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;background:var(-
 /* LINES TABLE */
 .lines-wrap{overflow-x:auto;margin-bottom:8px}
 table.lines-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
-.lines-tbl th{padding:7px 8px;text-align:left;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border);background:#fafbfc;white-space:nowrap}
+.lines-tbl th{padding:7px 8px;text-align:left;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border);background:#fafbfc;white-space:nowrap}
 .lines-tbl th.r{text-align:right}
 .lines-tbl td{padding:4px 5px;border-bottom:1px solid var(--border-light);vertical-align:middle}
 .lines-tbl td input{width:100%;padding:5px 7px;border:1px solid var(--border);border-radius:4px;font-size:12px;background:#fff}
@@ -106,26 +106,26 @@ table.lines-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .totals-box{background:#f8f9fa;border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;display:flex;gap:24px;flex-wrap:wrap;align-items:center}
 .tot-item{display:flex;flex-direction:column;gap:2px}
 .tot-item .t-label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
-.tot-item .t-val{font-size:16px;font-weight:800;color:var(--blue)}
+.tot-item .t-val{font-size:16px;font-weight:600;color:var(--blue)}
 .tot-item.final .t-val{font-size:20px;color:var(--blue)}
 
 /* LIST */
 .list-wrap{overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 220px)}
 table.main-tbl{width:100%;border-collapse:collapse;font-size:13px}
-.main-tbl th{padding:9px 12px;text-align:left;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);white-space:nowrap;background:#f0f4f8;position:sticky;top:0;z-index:3;box-shadow:0 2px 0 var(--border)}
+.main-tbl th{padding:9px 12px;text-align:left;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);white-space:nowrap;background:#f0f4f8;position:sticky;top:0;z-index:3;box-shadow:0 2px 0 var(--border)}
 .main-tbl td{padding:5px 10px;border-bottom:1px solid var(--border-light);vertical-align:middle;font-size:12.5px}
 .main-tbl tbody tr:hover td{background:var(--blue-light);cursor:pointer}
 .main-tbl td.amt{text-align:right;font-variant-numeric:tabular-nums}
 .main-tbl th.amt{text-align:right}
 /* GRUP ANY */
 .grp-hdr{background:transparent!important;cursor:pointer;user-select:none;border-bottom:1px solid var(--border-light)}
-.grp-hdr td{color:#236EFA!important;font-weight:700!important;font-size:10px!important;text-transform:uppercase;padding:8px 16px!important;letter-spacing:.7px;background:#F9FAFB}
+.grp-hdr td{color:#236EFA!important;font-weight:600!important;font-size:10px!important;text-transform:uppercase;padding:8px 16px!important;letter-spacing:.7px;background:#F9FAFB}
 .grp-hdr:hover td{background:#F3F4F6!important}
 .grp-hdr .grp-ico{display:inline-block;width:14px;transition:transform .2s}
 .grp-hdr.collapsed .grp-ico{transform:rotate(-90deg)}
 
 /* BADGES */
-.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#fff;border:1px solid var(--border);color:#236EFA}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:#fff;border:1px solid var(--border);color:#236EFA}
 .badge-cn{color:#236EFA}
 .badge-ce{color:#78230C;border-color:#78230C}
 .badge-al{color:#236EFA}
@@ -341,7 +341,7 @@ table.main-tbl{width:100%;border-collapse:collapse;font-size:13px}
             <td style="width:12%;padding:4px 5px"><input type="text" class="r" id="mv-tot-div1" readonly value="0,00" style="width:100%;padding:5px 7px;border:1px solid transparent;border-radius:4px;font-size:12px;background:#f8f9fa;text-align:right;font-weight:600"></td>
             <td style="width:12%;padding:4px 5px"><input type="text" class="r" id="mv-tot-div2" readonly value="—" style="width:100%;padding:5px 7px;border:1px solid transparent;border-radius:4px;font-size:12px;background:#f8f9fa;text-align:right;font-weight:600"></td>
             <td style="width:12%;padding:4px 5px"><input type="text" class="r" id="mv-tot-div" readonly value="0,00" style="width:100%;padding:5px 7px;border:1px solid transparent;border-radius:4px;font-size:12px;background:#f8f9fa;text-align:right;font-weight:600"></td>
-            <td style="width:10%;padding:4px 5px"><input type="text" class="r" id="mv-tot-total" readonly value="0,00" style="width:100%;padding:5px 7px;border:1px solid transparent;border-radius:4px;font-size:12px;background:#f8f9fa;text-align:right;font-weight:700;color:var(--blue)"></td>
+            <td style="width:10%;padding:4px 5px"><input type="text" class="r" id="mv-tot-total" readonly value="0,00" style="width:100%;padding:5px 7px;border:1px solid transparent;border-radius:4px;font-size:12px;background:#f8f9fa;text-align:right;font-weight:600;color:var(--blue)"></td>
             <td style="width:32px"></td>
           </tr></tfoot>
         </table>
@@ -433,7 +433,7 @@ table.main-tbl{width:100%;border-collapse:collapse;font-size:13px}
         </div>
         <div class="form-group" style="justify-content:flex-end">
           <label>Total</label>
-          <input type="text" id="mt-total" readonly style="font-weight:700;color:var(--blue);background:#f0f6ff;font-size:15px">
+          <input type="text" id="mt-total" readonly style="font-weight:600;color:var(--blue);background:#f0f6ff;font-size:15px">
         </div>
       </div>
     </div>
@@ -510,7 +510,7 @@ function renderViatges(){
     </tr>`;
     byYear[yr].forEach(v=>{
       html+=`<tr data-vt-yr="${yr}" style="${collapsed?'display:none':''}" onclick="openModalViatge(${v.id})">
-        <td style="font-weight:700;color:var(--blue)">${v.id_te||'—'}</td>
+        <td style="font-weight:600;color:var(--blue)">${v.id_te||'—'}</td>
         <td>${v.descripcio||'—'}</td>
         <td>${v.pais||'—'}</td>
         <td>${fd(v.data)}</td>
@@ -802,7 +802,7 @@ function renderTickets(){
         <td class="amt">${t.mat_oficina?fm(t.mat_oficina):'—'}</td>
         <td class="amt">${t.varis?fm(t.varis):'—'}</td>
         <td class="amt">${t.especial||t.especial_mig?fm((parseFloat(t.especial)||0)+(parseFloat(t.especial_mig)||0)):'—'}</td>
-        <td class="amt" style="font-weight:700;color:var(--blue)">${fm(tot)}</td>
+        <td class="amt" style="font-weight:600;color:var(--blue)">${fm(tot)}</td>
         <td><button class="btn-ico" onclick="event.stopPropagation();openModalTicket(${t.id})" title="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></td>
       </tr>`;
     });

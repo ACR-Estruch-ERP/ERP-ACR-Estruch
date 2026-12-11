@@ -67,7 +67,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
 .main-tabs{display:flex;background:#fff;border-bottom:2px solid var(--border);padding:0 22px;gap:2px;flex-shrink:0}
 .main-tab{padding:12px 18px;border:none;background:none;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;font-weight:500;transition:all .15s;white-space:nowrap}
 .main-tab:hover{color:var(--blue)}
-.main-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.main-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
 
 .tab-content{display:none;padding:20px 22px;height:100%;overflow-y:auto}
 .tab-content.active{display:block}
@@ -92,13 +92,13 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
 .rtbl th.r{text-align:right}
 .rtbl td{padding:8px 12px;border-bottom:1px solid var(--border-light);vertical-align:middle}
 .rtbl td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rtbl td.bold{font-weight:700}
+.rtbl td.bold{font-weight:600}
 .rtbl tbody tr:hover td{background:#FAFBFC}
 
 /* FILES DE SUBTOTAL */
-.rtbl tr.subtotal td{background:#F9FAFB;font-weight:700;font-size:11.5px;color:var(--text);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.rtbl tr.subtotal td{background:#F9FAFB;font-weight:600;font-size:11.5px;color:var(--text);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .rtbl tr.subtotal td.r{text-align:right}
-.rtbl tr.total-final td{background:#F9FAFB;color:var(--text);font-weight:700;font-size:12px;border-top:1px solid var(--border)}
+.rtbl tr.total-final td{background:#F9FAFB;color:var(--text);font-weight:600;font-size:12px;border-top:1px solid var(--border)}
 .rtbl tr.total-final td.r{text-align:right}
 
 /* P&L — files col·lapsables */
@@ -125,7 +125,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
 .neg{color:var(--red);font-weight:600}
 
 /* NOTES BADGE */
-.notes-badge{display:inline-flex;align-items:center;margin-left:6px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.2px;white-space:nowrap;background:#236EFA;color:#fff;cursor:pointer;border:none}
+.notes-badge{display:inline-flex;align-items:center;margin-left:6px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.2px;white-space:nowrap;background:#236EFA;color:#fff;cursor:pointer;border:none}
 .notes-badge:hover{opacity:.85}
 .note-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9000;align-items:center;justify-content:center}
 .note-modal-bg.show{display:flex}
@@ -856,7 +856,7 @@ async function run1Client(){
         <td></td><td class="r">${fm(totCob)}</td>
       </tr>
       <tr class="subtotal">
-        <td colspan="10" style="text-align:right;font-weight:700">Saldo</td>
+        <td colspan="10" style="text-align:right;font-weight:600">Saldo</td>
         <td class="r ${saldo<0?'neg':'pos'}">${fm(saldo)}</td>
       </tr>
     </tfoot></table>`;
@@ -921,7 +921,7 @@ async function run1ClientCpt(){
         <td></td><td class="r">${fm(totCob)}</td>
       </tr>
       <tr class="subtotal">
-        <td colspan="11" style="text-align:right;font-weight:700">Saldo</td>
+        <td colspan="11" style="text-align:right;font-weight:600">Saldo</td>
         <td class="r ${saldo<0?'neg':'pos'}">${fm(saldo)}</td>
       </tr>
     </tfoot></table>`;
@@ -1199,21 +1199,21 @@ async function runRebut(){
       </div>
       <!-- Dreta: REBUT -->
       <div style="flex:1;padding-left:28px">
-        <div style="font-size:18px;font-weight:800;color:#1a3a6b;border-bottom:2px solid #1a3a6b;padding-bottom:6px;margin-bottom:14px">RECEIP</div>
-        <div style="font-weight:700;font-size:13px">${cli.rao_social||'—'}</div>
+        <div style="font-size:18px;font-weight:600;color:#1a3a6b;border-bottom:2px solid #1a3a6b;padding-bottom:6px;margin-bottom:14px">RECEIP</div>
+        <div style="font-weight:600;font-size:13px">${cli.rao_social||'—'}</div>
         <div style="font-size:12px;color:#555;line-height:1.6;margin-bottom:10px">
           ${cli.codi||''}<br>${cli.nif_vat?`ES-${cli.nif_vat}`:''}<br>${adr.join('<br>')}
         </div>
         <div style="font-size:11px;color:#888;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #ddd">${r.id_projecte||''}</div>
         <table style="font-size:12px;border-collapse:collapse;width:100%">
-          <tr><td style="padding:4px 0;color:#555;width:140px">Invoice no.</td><td style="font-weight:700;font-size:14px">${r.no_factura}</td></tr>
+          <tr><td style="padding:4px 0;color:#555;width:140px">Invoice no.</td><td style="font-weight:600;font-size:14px">${r.no_factura}</td></tr>
           <tr><td style="padding:4px 0;color:#555">Invoice date</td><td>${fd(r.data_fra)}</td></tr>
           <tr><td style="padding:4px 0;color:#555">Payment term</td><td style="text-transform:uppercase">${r.forma_pag||'—'}</td></tr>
           <tr><td style="padding:4px 0;color:#555">Import</td><td>${fm(r.total_factura)} €</td></tr>
         </table>
-        <div style="margin-top:14px;font-weight:700;font-size:12px">Paid on</div>
+        <div style="margin-top:14px;font-weight:600;font-size:12px">Paid on</div>
         <div style="margin-top:4px;height:2px;width:100%;background:#1a3a6b;max-width:200px"></div>
-        ${r.data_cob?`<div style="margin-top:6px;font-size:13px;font-weight:700;color:#1a8c42">${fd(r.data_cob)}</div>`:''}
+        ${r.data_cob?`<div style="margin-top:6px;font-size:13px;font-weight:600;color:#1a8c42">${fd(r.data_cob)}</div>`:''}
       </div>
     </div>`;
   }catch(e){ el.innerHTML=`<div class="rpt-empty">Error: ${e.message}</div>`; }
@@ -1503,11 +1503,11 @@ async function runDespTickets(){
       const cn = rows.filter(r=>r.cnce!=='CE');
       const ce = rows.filter(r=>r.cnce==='CE');
 
-      html += `<tr><td colspan="${2+cols.length}" style="padding:6px 12px;font-weight:700;color:var(--blue);background:#f0f4fa">T${t} ${any}</td></tr>`;
+      html += `<tr><td colspan="${2+cols.length}" style="padding:6px 12px;font-weight:600;color:var(--blue);background:#f0f4fa">T${t} ${any}</td></tr>`;
 
       const renderGrup = (grup, label) => {
         if(!grup.length) return;
-        html += `<tr><td colspan="${2+cols.length}" style="padding:4px 12px 2px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">${label}</td></tr>`;
+        html += `<tr><td colspan="${2+cols.length}" style="padding:4px 12px 2px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase">${label}</td></tr>`;
         let subtots = Object.fromEntries(cols.map(c=>[c,0]));
         grup.forEach(r=>{
           html += `<tr ${r.esViatge?'style="font-style:italic"':''}>
@@ -1543,7 +1543,7 @@ async function runDespTickets(){
 }
 
 function renderGrupHeader(label){
-  return `<tr><td colspan="10" style="padding:3px 12px;font-size:11px;font-weight:800;color:#333">${label}</td></tr>`;
+  return `<tr><td colspan="10" style="padding:3px 12px;font-size:11px;font-weight:600;color:#333">${label}</td></tr>`;
 }
 
 // ══════════════════════════════
@@ -1607,7 +1607,7 @@ async function runProjectes(){
       grandTotal += subtotal;
       html += `
         <tr style="background:#fff">
-          <td colspan="9" style="padding:5px 12px;font-size:11px;font-weight:700;color:#236EFA;text-transform:uppercase;letter-spacing:.5px">
+          <td colspan="9" style="padding:5px 12px;font-size:11px;font-weight:600;color:#236EFA;text-transform:uppercase;letter-spacing:.5px">
             ${GRUP_LBL[grupKey]} — ${llista.length} projecte${llista.length!==1?'s':''}
           </td>
         </tr>`;

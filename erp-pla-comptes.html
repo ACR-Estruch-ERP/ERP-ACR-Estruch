@@ -53,16 +53,16 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
 .card{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px}
 .tbl-wrap{overflow-x:auto}
 table.main-tbl{width:100%;border-collapse:collapse;font-size:13px}
-.main-tbl th{padding:9px 14px;text-align:left;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);white-space:nowrap;background:#fafbfc}
+.main-tbl th{padding:9px 14px;text-align:left;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);white-space:nowrap;background:#fafbfc}
 .main-tbl td{padding:10px 14px;border-bottom:1px solid var(--border-light);vertical-align:middle}
 .main-tbl tbody tr:hover td{background:var(--blue-light);cursor:pointer}
 .main-tbl tbody tr:last-child td{border-bottom:none}
-.grup-hdr td{background:#f0f4f8;font-weight:700;color:var(--blue);font-size:12px;padding:6px 14px;border-bottom:1px solid var(--border)}
-.compte-cod{font-weight:700;color:#236EFA;font-family:monospace;font-size:13px}
+.grup-hdr td{background:#f0f4f8;font-weight:600;color:var(--blue);font-size:12px;padding:6px 14px;border-bottom:1px solid var(--border)}
+.compte-cod{font-weight:600;color:#236EFA;font-family:monospace;font-size:13px}
 .search-wrap{position:relative}
 .search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;fill:none;stroke:#9CA3AF;stroke-width:1.8;stroke-linecap:round;pointer-events:none}
 .search-wrap input{padding-left:32px!important}
-.badge-tipus{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#fff;border:1px solid var(--border)}
+.badge-tipus{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:#fff;border:1px solid var(--border)}
 .btn-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;margin-left:4px;padding:0;border:1px solid var(--border);border-radius:6px;background:#fff;color:#9CA3AF;cursor:pointer}
 .btn-ico:hover{color:var(--text);border-color:#D1D5DB}
 .btn-ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -81,7 +81,7 @@ table.main-tbl{width:100%;border-collapse:collapse;font-size:13px}
 .modal-body{padding:20px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .modal-ftr{padding:12px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
 .fg{display:flex;flex-direction:column;gap:4px}
-.fg label{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.fg label{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
 .fg input,.fg select{padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r);font-size:13px;background:#fff;font-family:inherit}
 .fg input:focus,.fg select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,56,124,.08)}
 .full{grid-column:1/-1}
@@ -190,7 +190,7 @@ table.main-tbl{width:100%;border-collapse:collapse;font-size:13px}
     <button class="modal-close" onclick="closeModal()">✕</button>
   </div>
   <div class="modal-body">
-    <div class="fg"><label>Compte *</label><input type="text" id="m-compte" placeholder="430" style="font-family:monospace;font-size:15px;font-weight:700"></div>
+    <div class="fg"><label>Compte *</label><input type="text" id="m-compte" placeholder="430" style="font-family:monospace;font-size:15px;font-weight:600"></div>
     <div class="fg full"><label>Descripció *</label><input type="text" id="m-desc" placeholder="Clients"></div>
     <div class="fg"><label>Grup</label>
       <select id="m-grup">
@@ -259,7 +259,7 @@ function renderTable(rows){
     <td style="color:var(--muted);font-size:12px">${GRUPS[c.grup]||c.grup||'—'}</td>
     <td><span class="badge-tipus ${TIPUS_CLS[c.tipus]||''}">${c.tipus||'—'}</span></td>
     <td style="font-size:12px">${c.saldo_normal||'—'}</td>
-    <td>${c.actiu?'<span style="color:var(--green);font-weight:700">Sí</span>':'<span style="color:var(--muted)">No</span>'}</td>
+    <td>${c.actiu?'<span style="color:var(--green);font-weight:600">Sí</span>':'<span style="color:var(--muted)">No</span>'}</td>
     <td onclick="event.stopPropagation()" style="white-space:nowrap">
       <button class="btn-ico" style="margin-left:0" onclick="openModal(${c.id})" title="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
       <button class="btn-ico" onclick="confirmDel(${c.id})" title="Eliminar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
