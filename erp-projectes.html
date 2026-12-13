@@ -29,9 +29,10 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
 .logo-sub{font-size:10.5px;color:var(--muted);margin-top:4px}
 #nav{padding:6px 0;flex:1}
 .nav-section{padding:16px 20px 6px;font-size:9.5px;color:#9CA3AF;text-transform:uppercase;letter-spacing:1px;font-weight:600}
-.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;color:var(--blue);cursor:pointer;transition:background .15s;font-size:13px;user-select:none;border-radius:0 8px 8px 0;margin-right:12px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px 9px 17px;border-left:3px solid transparent;color:var(--blue);cursor:pointer;transition:background .15s,border-color .15s;font-size:13px;user-select:none;border-radius:0 8px 8px 0;margin-right:12px}
 .nav-item:hover{background:#F9FAFB}
-.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600;border-left-color:var(--accent)}
+.nav-item.active:hover{background:#DCE8FD}
 .nav-item .ico{width:16px;height:16px;color:#9CA3AF;flex-shrink:0;display:inline-flex}
 .nav-item.active .ico{color:var(--accent)}
 .nav-item .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
