@@ -109,6 +109,24 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;ba
     <div class="logo-main">ACR Estruch - ERP</div>
     <div class="logo-sub">ACR Estruch ERP v1.0</div>
   </div>
+  <div id="user-widget" style="padding:14px 20px 18px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px">
+      <div id="uw-avatar" style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0">—</div>
+      <div id="uw-name" style="font-size:12.5px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+    </div>
+    <div style="line-height:1">
+      <span id="uw-time" style="font-size:24px;font-weight:500;color:var(--text)">--:--</span><span id="uw-sec" style="font-size:12px;font-weight:400;color:var(--muted)">:--</span>
+    </div>
+    <div id="uw-date" style="font-size:11px;color:var(--muted);margin-top:4px">—</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:7px 9px;border:1px solid var(--border);border-radius:10px">
+      <span id="uw-wicon" style="font-size:17px;line-height:1">—</span>
+      <span id="uw-temp" style="font-size:13px;font-weight:500;color:var(--text)">—</span>
+      <div style="margin-left:auto;text-align:right;line-height:1.3">
+        <div id="uw-city" style="font-size:10.5px;color:var(--text)">Barcelona</div>
+        <div id="uw-cond" style="font-size:10px;color:var(--muted)">—</div>
+      </div>
+    </div>
+  </div>
   <div id="nav">
     <div class="nav-item" onclick="location.href='index.html'"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg></span> Dashboard</div>
     <div class="nav-section">Mòduls</div>
@@ -436,6 +454,69 @@ async function init(){
 }
 
 function toast(msg,type='inf'){const el=document.createElement('div');el.className=`toast ${type}`;el.textContent=msg;document.getElementById('toast').appendChild(el);setTimeout(()=>el.remove(),4000);}
+
+// Widget de la barra lateral: usuari (derivat de la sessio), rellotge i meteo
+function initUserWidget(){
+  const s=getSession();
+  const email=s&&s.user?s.user.email:'';
+  const local=(email.split('@')[0]||'').split(/[._-]+/).filter(Boolean);
+  const name=local.map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||'—';
+  const ini=((local[0]||'')[0]||'')+((local[1]||local[0]||'')[1]||'');
+  document.getElementById('uw-name').textContent=name;
+  document.getElementById('uw-avatar').textContent=ini.toUpperCase()||'?';
+}
+
+function tickClock(){
+  const now=new Date();
+  const hh=String(now.getHours()).padStart(2,'0');
+  const mm=String(now.getMinutes()).padStart(2,'0');
+  const ss=String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('uw-time').textContent=`${hh}:${mm}`;
+  document.getElementById('uw-sec').textContent=`:${ss}`;
+  const dateStr=now.toLocaleDateString('ca-ES',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('uw-date').textContent=dateStr.charAt(0).toUpperCase()+dateStr.slice(1);
+}
+
+function wmoIcon(code,isDay){
+  if(code===0) return isDay?'☀️':'🌙';
+  if(code===1||code===2) return isDay?'🌤️':'🌙';
+  if(code===3) return '☁️';
+  if(code===45||code===48) return '🌫️';
+  if([51,53,55,56,57].includes(code)) return '🌦️';
+  if([61,63,65,66,67,80,81,82].includes(code)) return '🌧️';
+  if([71,73,75,77,85,86].includes(code)) return '❄️';
+  if([95,96,99].includes(code)) return '⛈️';
+  return '🌡️';
+}
+function wmoLabel(code){
+  if(code===0) return 'Serè';
+  if(code===1) return 'Poc ennuvolat';
+  if(code===2) return 'Parcialment ennuvolat';
+  if(code===3) return 'Ennuvolat';
+  if(code===45||code===48) return 'Boira';
+  if([51,53,55,56,57].includes(code)) return 'Plugim';
+  if([61,63,65,66,67].includes(code)) return 'Pluja';
+  if([80,81,82].includes(code)) return 'Ruixats';
+  if([71,73,75,77,85,86].includes(code)) return 'Neu';
+  if([95,96,99].includes(code)) return 'Tempesta';
+  return '—';
+}
+async function loadWeather(){
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.3851&longitude=2.1734&current_weather=true');
+    const d=await r.json();
+    const cw=d.current_weather;
+    document.getElementById('uw-temp').textContent=Math.round(cw.temperature)+'°C';
+    document.getElementById('uw-wicon').textContent=wmoIcon(cw.weathercode,cw.is_day===1);
+    document.getElementById('uw-cond').textContent=wmoLabel(cw.weathercode);
+  }catch(e){ console.warn('loadWeather',e.message); }
+}
+
+initUserWidget();
+tickClock();
+setInterval(tickClock,1000);
+loadWeather();
+setInterval(loadWeather,15*60*1000);
 
 init();
 </script>
