@@ -358,7 +358,7 @@ input[type=number]{-moz-appearance:textfield}
             </select>
           </div>
           <div class="fg">
-            <label>Delegat</label>
+            <label>Col·laborador</label>
             <select id="m-delegat">
               <option value="">— Selecciona —</option>
             </select>
@@ -689,7 +689,7 @@ function estatBadge(estat){
 
 async function init(){
   if(!requireAuth()) return;
-  await Promise.all([loadClients(), loadEntitats(), loadDelegats(), loadPaisos(), loadProjectes(), loadTags(),
+  await Promise.all([loadClients(), loadEntitats(), loadColaboradors(), loadPaisos(), loadProjectes(), loadTags(),
     loadLlista('projectes_tipus',     'm-tipus-pj',  'Selecciona',    'projectes'),
     loadLlista('projectes_estat',     'm-estat',     undefined,        'projectes'),
     loadLlista('projectes_estat',     'f-estat',     'Tots els estats','projectes'),
@@ -730,17 +730,18 @@ function onClientChange(){
   s('m-resp-web', c.web);
 }
 
-async function loadDelegats(){
+async function loadColaboradors(){
   try{
-    const dels=await sbGet('delegats','select=id,rao_social&situacio=eq.ACT&order=rao_social');
+    const cats=['DELEGAT','COL·LABORADOR'].map(encodeURIComponent).join(',');
+    const cols=await sbGet('proveidors',`select=codi,rao_social&categoria=in.(${cats})&order=rao_social`);
     const sel=document.getElementById('m-delegat');
     sel.innerHTML='<option value="">— Selecciona —</option>';
-    dels.forEach(d=>{
+    cols.forEach(c=>{
       const o=document.createElement('option');
-      o.value=d.id; o.textContent=d.rao_social;
+      o.value=c.codi; o.textContent=c.rao_social;
       sel.appendChild(o);
     });
-  }catch(e){console.error('Error delegats:',e)}
+  }catch(e){console.error('Error col·laboradors:',e)}
 }
 
 async function loadEntitats(){
