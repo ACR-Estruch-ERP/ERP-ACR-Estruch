@@ -732,12 +732,12 @@ function onClientChange(){
 
 async function loadDelegats(){
   try{
-    const dels=await sbGet('proveidors','select=codi,rao_social&categoria=eq.DELEGAT&order=rao_social');
+    const dels=await sbGet('delegats','select=id,rao_social&situacio=eq.ACT&order=rao_social');
     const sel=document.getElementById('m-delegat');
     sel.innerHTML='<option value="">— Selecciona —</option>';
     dels.forEach(d=>{
       const o=document.createElement('option');
-      o.value=d.codi; o.textContent=d.rao_social;
+      o.value=d.id; o.textContent=d.rao_social;
       sel.appendChild(o);
     });
   }catch(e){console.error('Error delegats:',e)}
