@@ -19,9 +19,9 @@
 @media print{.ctrl{display:none}}
 
 /* ── PRINT PAGE ── */
-@page{size:A4 portrait;margin:12mm 14mm 16mm 14mm}
+@page{size:A4 landscape;margin:12mm 14mm 16mm 14mm}
 body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ecef;color:#1a1a1a}
-.page{background:#fff;max-width:190mm;margin:14px auto;padding:12mm 14mm 14mm;box-sizing:border-box;min-height:255mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.page{background:#fff;max-width:269mm;margin:14px auto;padding:12mm 14mm 14mm;box-sizing:border-box;min-height:182mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
 @media print{body{background:#fff}.page{margin:0;padding:0;max-width:none;min-height:0;box-shadow:none}}
 
 /* ── LOGO ── */
@@ -40,11 +40,17 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ec
 .fra-table th{font-weight:600;color:#595959;border:none;border-bottom:.8px solid #888;padding:1.2mm 3px 1.4mm;text-align:left;font-size:7.5pt;white-space:nowrap}
 .fra-table td{padding:.9mm 3px;vertical-align:top;border:none;border-bottom:.5px solid #e2e2e2;line-height:1.25;font-size:7.5pt;color:#595959}
 
-.fra-table th:nth-child(1),.fra-table td:nth-child(1){width:12%}
-.fra-table th:nth-child(2),.fra-table td:nth-child(2){width:34%}
-.fra-table th:nth-child(3),.fra-table td:nth-child(3){width:18%}
-.fra-table th:nth-child(4),.fra-table td:nth-child(4){width:16%}
-.fra-table th:nth-child(5),.fra-table td:nth-child(5){width:20%}
+.fra-table th:nth-child(1),.fra-table td:nth-child(1){width:8%}
+.fra-table th:nth-child(2),.fra-table td:nth-child(2){width:24%}
+.fra-table th:nth-child(3),.fra-table td:nth-child(3){width:14%}
+.fra-table th:nth-child(4),.fra-table td:nth-child(4){width:11%}
+.fra-table th:nth-child(5),.fra-table td:nth-child(5){width:18%}
+.fra-table th:nth-child(6),.fra-table td:nth-child(6){width:9%}
+.fra-table th:nth-child(7),.fra-table td:nth-child(7){width:8%}
+.fra-table th:nth-child(8),.fra-table td:nth-child(8){width:8%}
+
+/* ── ESTAT BADGE ── */
+.sit{display:inline-block;padding:1px 6px;border-radius:10px;font-size:7pt;font-weight:600;border:.6px solid currentColor}
 
 /* ── FOOTER ── */
 .doc-footer{position:fixed;bottom:10mm;left:14mm;right:14mm;display:flex;align-items:baseline;justify-content:space-between;font-size:7pt;color:#aaa;font-family:'Segoe UI',Arial,sans-serif}
@@ -92,15 +98,46 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ec
 requireAuth();
 
 let allProv=[];
+let facRange={}; // codi_prov -> {min,max}
 
 function norm(s){ return (s||'').trim().toUpperCase(); }
 function isDelegat(cat){ return norm(cat)==='DELEGAT'; }
 function isColaborador(cat){ const c=norm(cat); return c.includes('COL')&&c.includes('LABORADOR'); }
 
+function fDate(s){
+  if(!s) return '—';
+  const [y,m,d]=s.split('T')[0].split('-');
+  return `${d}.${m}.${String(y).slice(2)}`;
+}
+
+// ACT a dalt, NUL/CAN al final, qualsevol altre estat (N/A, SBY...) enmig
+function estatRank(situacio){
+  const c=norm(situacio).split(' ')[0];
+  if(c==='ACT') return 0;
+  if(c==='NUL'||c==='CAN') return 2;
+  return 1;
+}
+const SIT_COLOR={ACT:'#236EFA','N/A':'#9CA3AF',NUL:'#DC2626',CAN:'#DC2626',SBY:'#9CA3AF'};
+function sitBadge(situacio){
+  const code=norm(situacio).split(' ')[0]||'N/A';
+  const color=SIT_COLOR[code]||'#9CA3AF';
+  return `<span class="sit" style="color:${color}">${code}</span>`;
+}
+
 async function loadData(){
   const cont=document.getElementById('grups');
   try{
-    allProv=await sbGet('proveidors','select=codi,rao_social,sinonim,tel,email,categoria');
+    const [prov,fac]=await Promise.all([
+      sbGet('proveidors','select=codi,rao_social,sinonim,tel,email,categoria,situacio'),
+      sbGet('factures_rebudes','select=codi_prov,data_fra'),
+    ]);
+    allProv=prov;
+    fac.forEach(f=>{
+      if(!f.codi_prov||!f.data_fra) return;
+      const r=facRange[f.codi_prov]||(facRange[f.codi_prov]={min:f.data_fra,max:f.data_fra});
+      if(f.data_fra<r.min) r.min=f.data_fra;
+      if(f.data_fra>r.max) r.max=f.data_fra;
+    });
     render();
   }catch(e){
     cont.innerHTML=`<p style="color:#c00;padding:6mm">Error: ${e.message}</p>`;
@@ -112,24 +149,30 @@ function groupHtml(titol, rows){
   if(!rows.length) return '';
   return `<div class="grp-title">${titol} (${rows.length})</div>
   <table class="fra-table">
-    <thead><tr><th>Codi</th><th>Nom</th><th>Sinònim</th><th>Telèfon</th><th>Email</th></tr></thead>
+    <thead><tr><th>Codi</th><th>Nom</th><th>Sinònim</th><th>Telèfon</th><th>Email</th><th>Estat</th><th>1a Factura</th><th>Última Factura</th></tr></thead>
     <tbody>
-      ${rows.map(p=>`<tr>
+      ${rows.map(p=>{
+        const r=facRange[p.codi];
+        return `<tr>
         <td>${p.codi||'—'}</td>
         <td title="${p.rao_social||''}">${p.rao_social||'—'}</td>
         <td>${p.sinonim||'—'}</td>
         <td>${p.tel||'—'}</td>
         <td>${p.email||'—'}</td>
-      </tr>`).join('')}
+        <td>${sitBadge(p.situacio)}</td>
+        <td>${r?fDate(r.min):'—'}</td>
+        <td>${r?fDate(r.max):'—'}</td>
+      </tr>`;}).join('')}
     </tbody>
   </table>`;
 }
 
 function render(){
   const ordre=document.getElementById('ctrl-ordre').value;
-  const cmp = ordre==='codi'
+  const nomCmp = ordre==='codi'
     ? (a,b)=>String(a.codi||'').localeCompare(String(b.codi||''))
     : (a,b)=>String(a.rao_social||'').localeCompare(String(b.rao_social||''));
+  const cmp=(a,b)=> estatRank(a.situacio)-estatRank(b.situacio) || nomCmp(a,b);
 
   const delegats=allProv.filter(p=>isDelegat(p.categoria)).sort(cmp);
   const colaboradors=allProv.filter(p=>isColaborador(p.categoria)).sort(cmp);
