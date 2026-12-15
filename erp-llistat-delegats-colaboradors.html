@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Llistat Delegats i Col·laboradors — ACR Estruch</title>
+<style>
+/* ── CONTROL BAR (screen only) ── */
+.ctrl{background:#fff;color:#1D2433;padding:10px 18px;display:flex;align-items:center;gap:12px;font-family:'Segoe UI',Arial,sans-serif;font-size:12.5px;flex-wrap:wrap;border-bottom:1px solid #E7E9ED}
+.ctrl-title{font-weight:600;color:#00387C;font-size:13.5px}
+.ctrl label{color:#6B7280}
+.ctrl select{padding:5px 9px;border-radius:8px;border:1px solid #E7E9ED;background:#fff;color:#1D2433;font-size:12.5px;cursor:pointer}
+.ctrl button{padding:6px 14px;border-radius:8px;border:none;cursor:pointer;font-size:12.5px;font-family:inherit}
+.btn-print{background:#00387C;color:#fff;font-weight:600}
+.btn-print:hover{background:#1a54a0}
+.btn-close{background:#fff;color:#1D2433;border:1px solid #E7E9ED}
+.btn-close:hover{background:#F9FAFB}
+.ctrl-status{color:#6B7280;font-size:11.5px;margin-left:4px}
+@media print{.ctrl{display:none}}
+
+/* ── PRINT PAGE ── */
+@page{size:A4 portrait;margin:12mm 14mm 16mm 14mm}
+body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ecef;color:#1a1a1a}
+.page{background:#fff;max-width:190mm;margin:14px auto;padding:12mm 14mm 14mm;box-sizing:border-box;min-height:255mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+@media print{body{background:#fff}.page{margin:0;padding:0;max-width:none;min-height:0;box-shadow:none}}
+
+/* ── LOGO ── */
+.logo-area{text-align:center;margin-bottom:7mm}
+.logo-area img{height:30px;display:block;margin:0 auto}
+
+/* ── TITLE ── */
+.doc-title{font-size:9pt;font-weight:600;color:#1a3a6b;text-decoration:underline;margin-bottom:4mm;display:block;letter-spacing:.2px}
+
+/* ── GROUP ── */
+.grp-title{font-size:8pt;font-weight:600;color:#236EFA;text-transform:uppercase;letter-spacing:.5px;margin:6mm 0 1.5mm}
+.grp-title:first-of-type{margin-top:0}
+
+/* ── TABLE ── */
+.fra-table{width:100%;border-collapse:collapse;font-size:7.5pt;font-family:'Segoe UI',Arial,sans-serif;color:#595959;table-layout:fixed;margin-bottom:2mm}
+.fra-table th{font-weight:600;color:#595959;border:none;border-bottom:.8px solid #888;padding:1.2mm 3px 1.4mm;text-align:left;font-size:7.5pt;white-space:nowrap}
+.fra-table td{padding:.9mm 3px;vertical-align:top;border:none;border-bottom:.5px solid #e2e2e2;line-height:1.25;font-size:7.5pt;color:#595959}
+
+.fra-table th:nth-child(1),.fra-table td:nth-child(1){width:12%}
+.fra-table th:nth-child(2),.fra-table td:nth-child(2){width:34%}
+.fra-table th:nth-child(3),.fra-table td:nth-child(3){width:18%}
+.fra-table th:nth-child(4),.fra-table td:nth-child(4){width:16%}
+.fra-table th:nth-child(5),.fra-table td:nth-child(5){width:20%}
+
+/* ── FOOTER ── */
+.doc-footer{position:fixed;bottom:10mm;left:14mm;right:14mm;display:flex;align-items:baseline;justify-content:space-between;font-size:7pt;color:#aaa;font-family:'Segoe UI',Arial,sans-serif}
+.doc-footer-addr{text-align:center;flex:1}
+.doc-footer-info{white-space:nowrap;font-size:6.5pt}
+@media screen{
+  .doc-footer{position:static;margin-top:auto;padding-top:8mm;display:flex}
+  .page{display:flex;flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- Control bar (screen only, not printed) -->
+<div class="ctrl">
+  <span class="ctrl-title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-2px;margin-right:6px"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5.5 5.5 0 0 1 5.5 5.5"/></svg>Delegats i Col·laboradors</span>
+  <label>Ordenar per:</label>
+  <select id="ctrl-ordre" onchange="render()">
+    <option value="nom">Nom</option>
+    <option value="codi">Codi</option>
+  </select>
+  <button class="btn-print" onclick="window.print()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="1"/><path d="M7 14h10v7H7z"/></svg>Imprimir</button>
+  <button class="btn-close" onclick="window.close()">✕ Tancar</button>
+  <span class="ctrl-status" id="ctrl-status"></span>
+</div>
+
+<div class="page">
+
+  <!-- Logo -->
+  <div class="logo-area">
+    <img src="logo.png" alt="ACR Estruch">
+  </div>
+
+  <!-- Title -->
+  <span class="doc-title">LLISTAT DELEGATS I COL·LABORADORS</span>
+
+  <div id="grups">
+    <p style="font-size:9pt;color:#888;text-align:center;padding:6mm 0">Carregant…</p>
+  </div>
+
+</div>
+
+<script src="js/neon-client.js"></script>
+<script>
+requireAuth();
+
+let allProv=[];
+
+function norm(s){ return (s||'').trim().toUpperCase(); }
+function isDelegat(cat){ return norm(cat)==='DELEGAT'; }
+function isColaborador(cat){ const c=norm(cat); return c.includes('COL')&&c.includes('LABORADOR'); }
+
+async function loadData(){
+  const cont=document.getElementById('grups');
+  try{
+    allProv=await sbGet('proveidors','select=codi,rao_social,sinonim,tel,email,categoria');
+    render();
+  }catch(e){
+    cont.innerHTML=`<p style="color:#c00;padding:6mm">Error: ${e.message}</p>`;
+    document.getElementById('ctrl-status').textContent='Error de càrrega';
+  }
+}
+
+function groupHtml(titol, rows){
+  if(!rows.length) return '';
+  return `<div class="grp-title">${titol} (${rows.length})</div>
+  <table class="fra-table">
+    <thead><tr><th>Codi</th><th>Nom</th><th>Sinònim</th><th>Telèfon</th><th>Email</th></tr></thead>
+    <tbody>
+      ${rows.map(p=>`<tr>
+        <td>${p.codi||'—'}</td>
+        <td title="${p.rao_social||''}">${p.rao_social||'—'}</td>
+        <td>${p.sinonim||'—'}</td>
+        <td>${p.tel||'—'}</td>
+        <td>${p.email||'—'}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function render(){
+  const ordre=document.getElementById('ctrl-ordre').value;
+  const cmp = ordre==='codi'
+    ? (a,b)=>String(a.codi||'').localeCompare(String(b.codi||''))
+    : (a,b)=>String(a.rao_social||'').localeCompare(String(b.rao_social||''));
+
+  const delegats=allProv.filter(p=>isDelegat(p.categoria)).sort(cmp);
+  const colaboradors=allProv.filter(p=>isColaborador(p.categoria)).sort(cmp);
+
+  const cont=document.getElementById('grups');
+  if(!delegats.length && !colaboradors.length){
+    cont.innerHTML='<p style="font-size:9pt;color:#888;text-align:center;padding:6mm 0">Cap delegat ni col·laborador trobat</p>';
+    document.getElementById('ctrl-status').textContent='Cap resultat';
+    return;
+  }
+
+  cont.innerHTML = groupHtml('Delegats', delegats) + groupHtml('Col·laboradors', colaboradors);
+  document.getElementById('ctrl-status').textContent=`${delegats.length} delegats · ${colaboradors.length} col·laboradors`;
+
+  const now = new Date();
+  const stamp = `${now.toLocaleDateString('ca-ES')} ${now.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})}`;
+  let pf = document.getElementById('print-footer');
+  if(!pf){ pf = document.createElement('style'); pf.id = 'print-footer'; document.head.appendChild(pf); }
+  pf.textContent = `@page{
+    @bottom-left{content:"Llistat Delegats i Col·laboradors · ${stamp} · " counter(page) "/" counter(pages);font-size:5pt;color:#888;font-family:'Segoe UI',Arial,sans-serif}
+    @bottom-center{content:"Muntaner, 440, 1-1B | 08006 Barcelona | +34 609852478 | info@acrestruch.com | www.acrestruch.com";font-size:8pt;color:#888;font-family:'Myriad Pro','Myriad Set Pro',Arial,sans-serif}
+  }`;
+}
+
+loadData();
+</script>
+</body>
+</html>
