@@ -1822,6 +1822,8 @@ async function duplicarFactura(id){
   // Reseteja camps que no s'han de copiar
   const s=(id,v)=>{const el=document.getElementById(id);if(el)el.value=(v??'');};
   s('m-no', nextInvoiceNum());
+  const _today=new Date().toISOString().split('T')[0];
+  s('m-data', _today); onDataFraChange(_today);
   s('m-estat','PENDENT'); s('m-estat-fin','PENDENT');
   s('m-cobrat',0); s('m-dcob','');
   s('m-anulada-per',''); s('m-rectifica-fra','');
