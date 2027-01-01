@@ -110,10 +110,15 @@
       position:fixed;top:48px;right:10px;max-width:320px;text-align:right;
       font-size:11px;color:#555;z-index:100;
     }
+    .drag-pdf{
+      display:inline-block;margin-top:4px;padding:4px 10px;
+      background:#fff3cd;border:1px dashed #cc9a06;border-radius:4px;
+      color:#664d03;cursor:grab;font-size:11px;
+    }
 
     @media print{
       body{background:#fff}
-      .btn-print,.btn-archive,.archive-status{display:none}
+      .btn-print,.btn-archive,.archive-status,.drag-pdf{display:none}
       .page{margin:0;padding:15mm 20mm 6.5mm;width:100%;height:auto;min-height:297mm;page-break-after:always}
       .page:last-child{page-break-after:auto}
       .logo{margin-bottom:16.2mm}
@@ -127,6 +132,7 @@
 <button class="btn-archive" id="btn-archive" style="display:none" onclick="archiveAndMail()">📁 Arxiva i prepara correu</button>
 <div class="archive-status" id="archive-status">
   <div id="archive-status-msg"></div>
+  <a href="#" class="drag-pdf" id="drag-pdf" draggable="true" style="display:none" ondragstart="onDragStartPdf(event)" onclick="return false">📄 arrossega'm a Outlook</a><br>
   <a href="#" id="link-change-folder" style="display:none;color:#555" onclick="changeArchiveFolder();return false">canviar carpeta d'arxiu…</a>
 </div>
 
@@ -320,47 +326,46 @@ function errPage(msg){ return `<div class="page"><div class="fra-num-line"><span
 
 // ── Arxivament automàtic + esborrany de correu (nomes mode d'una sola factura) ──
 let _currentInv = null, _currentCli = null;
+let _lastArchiveBlob = null, _lastArchiveFilename = null, _dragUrl = null;
+
+function onDragStartPdf(e){
+  if(!_lastArchiveBlob) return;
+  if(_dragUrl) URL.revokeObjectURL(_dragUrl);
+  _dragUrl = URL.createObjectURL(_lastArchiveBlob);
+  e.dataTransfer.effectAllowed = 'copy';
+  e.dataTransfer.setData('DownloadURL', `application/pdf:${_lastArchiveFilename}:${_dragUrl}`);
+}
 
 async function archiveAndMail(){
   if(!_currentInv) return;
-  const btn    = document.getElementById('btn-archive');
-  const msg    = document.getElementById('archive-status-msg');
-  const link   = document.getElementById('link-change-folder');
-  const orig   = btn.textContent;
+  const btn      = document.getElementById('btn-archive');
+  const msg      = document.getElementById('archive-status-msg');
+  const link     = document.getElementById('link-change-folder');
+  const dragLink = document.getElementById('drag-pdf');
+  const orig     = btn.textContent;
   link.style.display = '';
 
-  // Obre la carpeta de desti ARA MATEIX (gest d'usuari encara fresc): si s'esperes a
-  // despres d'arxivar (que triga uns segons), Chrome bloqueja el window.open com a popup.
-  const tipus = 'Emeses';
-  const any   = _currentInv.data_fra.slice(0, 4);
-  const q     = quarterOf(_currentInv.data_fra);
-  let rootPath = getArchiveRootPath();
-  if(!rootPath){
-    rootPath = window.prompt("Per poder obrir la carpeta de desti automaticament, enganxa el cami complet de la carpeta ARREL d'arxiu (el que surt a la barra d'adreces de l'Explorador, SENSE \"Emeses\\...\" al final):", '');
-    if(rootPath) setArchiveRootPath(rootPath.trim());
-  }
-  if(rootPath){
-    const dirUrl = fileUrlForSubdir(rootPath, tipus, any, q);
-    if(dirUrl) window.open(dirUrl, '_blank');
-  }
-
   btn.disabled = true; btn.textContent = 'Arxivant…'; msg.textContent = '';
+  dragLink.style.display = 'none';
   try{
     const pageEl = document.querySelector('#pages .page');
     const filename = `${_currentInv.data_fra}_${_currentInv.no_factura}.pdf`;
-    let raw;
+    let result;
     try{
-      raw = await archivePageAsPdf(pageEl, { tipus, dataIso: _currentInv.data_fra, filename });
+      result = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
     }catch(e){
       // Avis de carpeta incorrecta: no reintentis sol, cal que l'usuari la corregeixi.
       if(e.message && e.message.startsWith('La carpeta arrel sembla incorrecta')) throw e;
       // La carpeta recordada pot haver-se mogut/esborrat: oblida-la i torna a demanar-ne una.
       await resetArchiveRootHandle();
-      raw = await archivePageAsPdf(pageEl, { tipus, dataIso: _currentInv.data_fra, filename });
+      result = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
     }
-    const [rel, rootName] = raw.split('|');
     btn.textContent = '✓ Arxivat';
-    msg.textContent = `Desat a: ${rel} (arrel: ${rootName})`;
+    msg.textContent = `Desat a: ${result.rel} (arrel: ${result.rootName})`;
+
+    _lastArchiveBlob = result.blob;
+    _lastArchiveFilename = result.filename;
+    dragLink.style.display = '';
 
     if(_currentCli && _currentCli.email){
       const subject = encodeURIComponent(`Factura ${_currentInv.no_factura} - ACR Estruch`);
@@ -383,8 +388,6 @@ async function changeArchiveFolder(){
   const msg = document.getElementById('archive-status-msg');
   try{
     await pickAndStoreArchiveRoot();
-    const rootPath = window.prompt("Enganxa el cami complet d'aquesta carpeta (el que surt a la barra d'adreces de l'Explorador):", getArchiveRootPath());
-    if(rootPath) setArchiveRootPath(rootPath.trim());
     msg.textContent = 'Carpeta d\'arxiu actualitzada.';
   }catch(e){
     if(e.name === 'AbortError'){ msg.textContent = ''; return; }

@@ -78,26 +78,6 @@ async function ensureSubdir(root, ...parts) {
   return dir;
 }
 
-// La File System Access API mai dona el cami real (C:\...) del handle triat, nomes
-// un handle abstracte. Per poder obrir la subcarpeta concreta a l'Explorador/navegador,
-// es guarda el cami arrel tal com l'escriu l'usuari (text pla, localStorage).
-const PDF_ARCHIVE_ROOT_PATH_KEY = 'erp_pdf_archive_root_path';
-
-function getArchiveRootPath() {
-  return localStorage.getItem(PDF_ARCHIVE_ROOT_PATH_KEY) || '';
-}
-
-function setArchiveRootPath(path) {
-  localStorage.setItem(PDF_ARCHIVE_ROOT_PATH_KEY, path);
-}
-
-// Construeix una URL file:// cap a <rootPath>/<tipus>/<any>/<q>/
-function fileUrlForSubdir(rootPath, tipus, any, q) {
-  if (!rootPath) return null;
-  const posix = rootPath.replace(/\\/g, '/').replace(/\/+$/, '');
-  return 'file:///' + encodeURI(`${posix}/${tipus}/${any}/${q}/`);
-}
-
 function quarterOf(dataIso) {
   const mo = parseInt(dataIso.slice(5, 7), 10);
   return 'Q' + Math.ceil(mo / 3);
@@ -132,5 +112,10 @@ async function archivePageAsPdf(pageEl, { tipus, dataIso, filename }) {
   }).from(pageEl).outputPdf('blob');
 
   await writeBlobToDir(dir, filename, blob);
-  return `${tipus}/${any}/${q}/${filename}|${root.name}`;
+  return {
+    rel: `${tipus}/${any}/${q}/${filename}`,
+    rootName: root.name,
+    filename,
+    blob,
+  };
 }
