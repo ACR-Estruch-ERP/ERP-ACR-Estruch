@@ -1,0 +1,101 @@
+// Arxivament automatic de factures en PDF: carpeta arrel triada un cop (recordada via
+// IndexedDB), organitzada com <arrel>/<tipus>/<any>/Q<trimestre>/<data>_<no>.pdf.
+// Nomes funciona a Chrome/Edge (File System Access API).
+
+const PDF_ARCHIVE_DB    = 'erp_pdf_archive';
+const PDF_ARCHIVE_STORE = 'handles';
+const PDF_ARCHIVE_KEY   = 'root';
+
+function _pdfArchiveDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(PDF_ARCHIVE_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(PDF_ARCHIVE_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _getStoredRootHandle() {
+  const db = await _pdfArchiveDb();
+  return new Promise((resolve) => {
+    const tx = db.transaction(PDF_ARCHIVE_STORE, 'readonly');
+    const req = tx.objectStore(PDF_ARCHIVE_STORE).get(PDF_ARCHIVE_KEY);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function _storeRootHandle(handle) {
+  const db = await _pdfArchiveDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PDF_ARCHIVE_STORE, 'readwrite');
+    tx.objectStore(PDF_ARCHIVE_STORE).put(handle, PDF_ARCHIVE_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Esborra la carpeta arrel recordada (per si cal triar-ne una altra).
+async function resetArchiveRootHandle() {
+  const db = await _pdfArchiveDb();
+  return new Promise((resolve) => {
+    const tx = db.transaction(PDF_ARCHIVE_STORE, 'readwrite');
+    tx.objectStore(PDF_ARCHIVE_STORE).delete(PDF_ARCHIVE_KEY);
+    tx.oncomplete = () => resolve();
+  });
+}
+
+// Torna el handle de la carpeta arrel, demanant-lo nomes si cal (requereix gest d'usuari
+// —  cridar-ho com a primera operacio dins el handler del clic, sense await previs).
+async function getArchiveRootHandle() {
+  if (!window.showDirectoryPicker) {
+    throw new Error("Aquest navegador no suporta l'arxivament automàtic (cal Chrome o Edge).");
+  }
+  let handle = await _getStoredRootHandle();
+  if (handle) {
+    const perm = await handle.queryPermission({ mode: 'readwrite' });
+    if (perm === 'granted') return handle;
+    const req = await handle.requestPermission({ mode: 'readwrite' });
+    if (req === 'granted') return handle;
+  }
+  handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+  await _storeRootHandle(handle);
+  return handle;
+}
+
+async function ensureSubdir(root, ...parts) {
+  let dir = root;
+  for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true });
+  return dir;
+}
+
+function quarterOf(dataIso) {
+  const mo = parseInt(dataIso.slice(5, 7), 10);
+  return 'Q' + Math.ceil(mo / 3);
+}
+
+async function writeBlobToDir(dir, filename, blob) {
+  const fh = await dir.getFileHandle(filename, { create: true });
+  const writable = await fh.createWritable();
+  await writable.write(blob);
+  await writable.close();
+}
+
+// Arxiva un element .page (ja renderitzat a la pagina) com a PDF dins
+// <arrel>/<tipus>/<any>/Q<trimestre>/<filename>. Torna la ruta relativa.
+async function archivePageAsPdf(pageEl, { tipus, dataIso, filename }) {
+  const root = await getArchiveRootHandle();
+  const any  = dataIso.slice(0, 4);
+  const q    = quarterOf(dataIso);
+  const dir  = await ensureSubdir(root, tipus, any, q);
+
+  const blob = await html2pdf().set({
+    margin: 0,
+    filename,
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+  }).from(pageEl).outputPdf('blob');
+
+  await writeBlobToDir(dir, filename, blob);
+  return `${tipus}/${any}/${q}/${filename}`;
+}

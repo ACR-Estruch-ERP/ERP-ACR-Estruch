@@ -100,10 +100,20 @@
       background:#00387C;color:#fff;border:none;padding:7px 18px;
       border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;z-index:100;
     }
+    .btn-archive{
+      position:fixed;top:10px;right:130px;
+      background:#28a745;color:#fff;border:none;padding:7px 18px;
+      border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;z-index:100;
+    }
+    .btn-archive:disabled{opacity:.6;cursor:default}
+    .archive-status{
+      position:fixed;top:48px;right:10px;max-width:320px;text-align:right;
+      font-size:11px;color:#555;z-index:100;
+    }
 
     @media print{
       body{background:#fff}
-      .btn-print{display:none}
+      .btn-print,.btn-archive,.archive-status{display:none}
       .page{margin:0;padding:15mm 20mm 6.5mm;width:100%;height:auto;min-height:297mm;page-break-after:always}
       .page:last-child{page-break-after:auto}
       .logo{margin-bottom:16.2mm}
@@ -114,9 +124,13 @@
 <body>
 
 <button class="btn-print" onclick="window.print()">Imprimir</button>
+<button class="btn-archive" id="btn-archive" style="display:none" onclick="archiveAndMail()">📁 Arxiva i prepara correu</button>
+<div class="archive-status" id="archive-status"></div>
 
 <div id="pages"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="js/pdf-archive.js"></script>
 <script src="js/neon-client.js"></script>
 <script>
 // ── TRADUCCIONS ──
@@ -301,6 +315,43 @@ function buildPageHtml(inv, lines, cli, prj, t, lang, tipusEfectiu){
 
 function errPage(msg){ return `<div class="page"><div class="fra-num-line"><span class="val">${esc(msg)}</span></div></div>`; }
 
+// ── Arxivament automàtic + esborrany de correu (nomes mode d'una sola factura) ──
+let _currentInv = null, _currentCli = null;
+
+async function archiveAndMail(){
+  if(!_currentInv) return;
+  const btn    = document.getElementById('btn-archive');
+  const status = document.getElementById('archive-status');
+  const orig   = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Arxivant…'; status.textContent = '';
+  try{
+    const pageEl = document.querySelector('#pages .page');
+    const filename = `${_currentInv.data_fra}_${_currentInv.no_factura}.pdf`;
+    const rel = await archivePageAsPdf(pageEl, {
+      tipus: 'Emeses',
+      dataIso: _currentInv.data_fra,
+      filename,
+    });
+    btn.textContent = '✓ Arxivat';
+    status.textContent = `Desat a: ${rel}`;
+
+    if(_currentCli && _currentCli.email){
+      const subject = encodeURIComponent(`Factura ${_currentInv.no_factura} — ACR Estruch`);
+      const body = encodeURIComponent(`Bon dia,\n\nAdjuntem la factura ${_currentInv.no_factura}.\n\nSalutacions,\nACR Estruch`);
+      window.location.href = `mailto:${_currentCli.email}?subject=${subject}&body=${body}`;
+    } else {
+      status.textContent += ' — el client no té email a la fitxa, no s\'obre cap esborrany.';
+    }
+  }catch(e){
+    console.error(e);
+    status.textContent = 'Error: ' + e.message;
+    btn.textContent = orig;
+  }finally{
+    btn.disabled = false;
+    setTimeout(()=>{ if(btn.textContent==='✓ Arxivat') btn.textContent = orig; }, 4000);
+  }
+}
+
 async function load(){
   if(!requireAuth()) return;
   const params = new URLSearchParams(location.search);
@@ -326,13 +377,18 @@ async function load(){
 
       const [cliArr, prjArr] = await Promise.all([
         inv.id_client
-          ? sbGet('clients', `id=eq.${inv.id_client}&select=codi,rao_social,nif_vat,adreca,cp,ciutat,pais&limit=1`)
+          ? sbGet('clients', `id=eq.${inv.id_client}&select=codi,rao_social,nif_vat,adreca,cp,ciutat,pais,email&limit=1`)
           : Promise.resolve([]),
         inv.n_ref
           ? sbGet('projectes', `IdPJ=eq.${encodeURIComponent(inv.n_ref)}&select=IdPJ,Descripcio&limit=1`)
           : Promise.resolve([]),
       ]);
       container.innerHTML = buildPageHtml(inv, lines, cliArr[0]||null, prjArr[0]||null, t, lang, tipusEfectiu);
+
+      // Nomes te sentit arxivar/enviar en mode d'una sola factura
+      _currentInv = inv;
+      _currentCli = cliArr[0] || null;
+      document.getElementById('btn-archive').style.display = '';
     }catch(e){
       console.error(e);
       container.innerHTML = errPage('Error: '+e.message);
