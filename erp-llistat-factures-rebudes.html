@@ -65,6 +65,7 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#F4F6
 /* Suma i segueix / Suma anterior — distingides dels subtotals mensuals */
 .fra-table tr.suma-pagina td{color:rgba(0,0,0,.6);background:#F2F2F2}
 .fra-table tr.suma-pagina td.lbl{text-align:right;padding-right:3mm;color:rgba(0,0,0,.6)}
+@media screen{.fra-table tr.suma-pagina{display:none}}
 
 .compt-si{color:#28a745;font-size:8pt;line-height:1}
 .compt-no{color:#ccc;font-size:8pt;line-height:1}
@@ -265,7 +266,7 @@ function paginateAndTotal(rowsCount, totBase, totIva, totIrpf, totTotal) {
       const anterior = sumaPaginaRow('Suma anterior',  runBase, runIva, runIrpf, runTotal, true);
       tbody.insertBefore(segueix, tr);
       tbody.insertBefore(anterior, tr);
-      accumulated = anterior.getBoundingClientRect().height;
+      accumulated = sumaRowHeight; // les files suma-pagina estan amagades en pantalla (display:none a @media screen)
     }
     accumulated += h;
     if (tr.dataset.kind === 'data') {
