@@ -110,15 +110,9 @@
       position:fixed;top:48px;right:10px;max-width:320px;text-align:right;
       font-size:11px;color:#555;z-index:100;
     }
-    .drag-pdf{
-      display:inline-block;margin-top:4px;padding:4px 10px;
-      background:#fff3cd;border:1px dashed #cc9a06;border-radius:4px;
-      color:#664d03;cursor:grab;font-size:11px;
-    }
-
     @media print{
       body{background:#fff}
-      .btn-print,.btn-archive,.archive-status,.drag-pdf{display:none}
+      .btn-print,.btn-archive,.archive-status{display:none}
       .page{margin:0;padding:15mm 20mm 6.5mm;width:100%;height:auto;min-height:297mm;page-break-after:always}
       .page:last-child{page-break-after:auto}
       .logo{margin-bottom:16.2mm}
@@ -132,7 +126,6 @@
 <button class="btn-archive" id="btn-archive" style="display:none" onclick="archiveAndMail()">📁 Arxiva i prepara correu</button>
 <div class="archive-status" id="archive-status">
   <div id="archive-status-msg"></div>
-  <span class="drag-pdf" id="drag-pdf" draggable="true" style="display:none" ondragstart="onDragStartPdf(event)">📄 arrossega'm a Outlook</span><br>
   <a href="#" id="link-change-folder" style="display:none;color:#555" onclick="changeArchiveFolder();return false">canviar carpeta d'arxiu…</a>
 </div>
 
@@ -326,27 +319,16 @@ function errPage(msg){ return `<div class="page"><div class="fra-num-line"><span
 
 // ── Arxivament automàtic + esborrany de correu (nomes mode d'una sola factura) ──
 let _currentInv = null, _currentCli = null;
-let _lastArchiveBlob = null, _lastArchiveFilename = null, _dragUrl = null;
-
-function onDragStartPdf(e){
-  if(!_lastArchiveBlob) return;
-  if(_dragUrl) URL.revokeObjectURL(_dragUrl);
-  _dragUrl = URL.createObjectURL(_lastArchiveBlob);
-  e.dataTransfer.effectAllowed = 'copy';
-  e.dataTransfer.setData('DownloadURL', `application/pdf:${_lastArchiveFilename}:${_dragUrl}`);
-}
 
 async function archiveAndMail(){
   if(!_currentInv) return;
-  const btn      = document.getElementById('btn-archive');
-  const msg      = document.getElementById('archive-status-msg');
-  const link     = document.getElementById('link-change-folder');
-  const dragLink = document.getElementById('drag-pdf');
-  const orig     = btn.textContent;
+  const btn  = document.getElementById('btn-archive');
+  const msg  = document.getElementById('archive-status-msg');
+  const link = document.getElementById('link-change-folder');
+  const orig = btn.textContent;
   link.style.display = '';
 
   btn.disabled = true; btn.textContent = 'Arxivant…'; msg.textContent = '';
-  dragLink.style.display = 'none';
   try{
     const pageEl = document.querySelector('#pages .page');
     const filename = `${_currentInv.data_fra}_${_currentInv.no_factura}.pdf`;
@@ -362,10 +344,6 @@ async function archiveAndMail(){
     }
     btn.textContent = '✓ Arxivat';
     msg.textContent = `Desat a: ${result.rel} (arrel: ${result.rootName})`;
-
-    _lastArchiveBlob = result.blob;
-    _lastArchiveFilename = result.filename;
-    dragLink.style.display = '';
 
     if(_currentCli && _currentCli.email){
       const subject = encodeURIComponent(`Factura ${_currentInv.no_factura} - ACR Estruch`);
