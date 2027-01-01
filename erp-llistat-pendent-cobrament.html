@@ -19,17 +19,20 @@
 @media print{.ctrl{display:none}}
 
 /* ── PRINT PAGE ── */
-@page{size:A4 landscape;margin:12mm 14mm 16mm 14mm}
+@page{size:A4 landscape;margin:8mm 14mm 16mm 14mm}
 body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ecef;color:#1a1a1a}
-.page{background:#fff;max-width:269mm;margin:14px auto;padding:12mm 14mm 14mm;box-sizing:border-box;min-height:182mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.page{background:#fff;max-width:269mm;margin:14px auto;padding:8mm 14mm 14mm;box-sizing:border-box;min-height:182mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
 @media print{body{background:#fff}.page{margin:0;padding:0;max-width:none;min-height:0;box-shadow:none}}
 
 /* ── LOGO ── */
-.logo-area{text-align:center;margin-bottom:7mm}
-.logo-area img{height:30px;display:block;margin:0 auto}
+.logo-area{text-align:center;margin-bottom:2.5mm}
+.logo-area img{height:22px;display:block;margin:0 auto}
 
 /* ── TITLE ── */
-.doc-title{font-size:9pt;font-weight:700;color:#1a3a6b;text-decoration:underline;margin-bottom:4mm;display:block;letter-spacing:.2px}
+.doc-title{font-size:9pt;font-weight:700;color:#1a3a6b;text-decoration:underline;margin-bottom:2mm;display:block;letter-spacing:.2px}
+
+/* Repeating header row (inside thead so it prints on every page) */
+.fra-table thead tr.doc-header-row td{padding:0 0 2mm;border:none}
 
 /* ── TABLE ── */
 .fra-table{width:100%;border-collapse:collapse;font-size:7.5pt;font-family:'Segoe UI',Arial,sans-serif;color:#595959;table-layout:fixed}
@@ -82,17 +85,17 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ec
 
 <div class="page">
 
-  <!-- Logo -->
-  <div class="logo-area">
-    <img src="logo.png" alt="ACR Estruch">
-  </div>
-
-  <!-- Title -->
-  <span class="doc-title" id="doc-title">FACTURES PENDENTS COBRAMENT</span>
-
   <!-- Table -->
   <table class="fra-table">
     <thead>
+      <tr class="doc-header-row">
+        <td colspan="99">
+          <div class="logo-area">
+            <img src="logo.png" alt="ACR Estruch">
+          </div>
+          <span class="doc-title" id="doc-title">FACTURES PENDENTS COBRAMENT</span>
+        </td>
+      </tr>
       <tr>
         <th>IdClient</th>
         <th>Client</th>
