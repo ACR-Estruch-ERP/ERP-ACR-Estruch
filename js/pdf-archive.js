@@ -45,6 +45,17 @@ async function resetArchiveRootHandle() {
   });
 }
 
+// Obre el selector de carpeta i recorda la tria (requereix gest d'usuari — cridar-ho
+// com a primera operacio dins el handler del clic, sense await previs).
+async function pickAndStoreArchiveRoot() {
+  if (!window.showDirectoryPicker) {
+    throw new Error("Aquest navegador no suporta triar carpeta (cal Chrome o Edge).");
+  }
+  const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+  await _storeRootHandle(handle);
+  return handle;
+}
+
 // Torna el handle de la carpeta arrel, demanant-lo nomes si cal (requereix gest d'usuari
 // —  cridar-ho com a primera operacio dins el handler del clic, sense await previs).
 async function getArchiveRootHandle() {
@@ -58,9 +69,7 @@ async function getArchiveRootHandle() {
     const req = await handle.requestPermission({ mode: 'readwrite' });
     if (req === 'granted') return handle;
   }
-  handle = await window.showDirectoryPicker({ mode: 'readwrite' });
-  await _storeRootHandle(handle);
-  return handle;
+  return pickAndStoreArchiveRoot();
 }
 
 async function ensureSubdir(root, ...parts) {

@@ -363,9 +363,10 @@ async function archiveAndMail(){
 async function changeArchiveFolder(){
   const msg = document.getElementById('archive-status-msg');
   try{
-    await resetArchiveRootHandle();
-    msg.textContent = 'Carpeta oblidada. El proper clic a "Arxiva" et demanarà triar-ne una de nova.';
+    await pickAndStoreArchiveRoot();
+    msg.textContent = 'Carpeta d\'arxiu actualitzada.';
   }catch(e){
+    if(e.name === 'AbortError'){ msg.textContent = ''; return; }
     msg.textContent = 'Error: ' + e.message;
   }
 }
