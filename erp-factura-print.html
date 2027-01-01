@@ -343,6 +343,17 @@ async function archiveAndMail(){
     btn.textContent = '✓ Arxivat';
     msg.textContent = `Desat a: ${rel}`;
 
+    let rootPath = getArchiveRootPath();
+    if(!rootPath){
+      rootPath = window.prompt("Per poder obrir la carpeta de desti automaticament, enganxa el cami complet de la carpeta ARREL d'arxiu (el que surt a la barra d'adreces de l'Explorador, SENSE \"Emeses\\...\" al final):", '');
+      if(rootPath) setArchiveRootPath(rootPath.trim());
+    }
+    if(rootPath){
+      const [tipus, any, q] = rel.split('/');
+      const dirUrl = fileUrlForSubdir(rootPath, tipus, any, q);
+      if(dirUrl) window.open(dirUrl, '_blank');
+    }
+
     if(_currentCli && _currentCli.email){
       const subject = encodeURIComponent(`Factura ${_currentInv.no_factura} - ACR Estruch`);
       const body = encodeURIComponent(`Bon dia,\n\nAdjunt us fem arribar la factura ${_currentInv.no_factura}.\n`);
@@ -364,6 +375,8 @@ async function changeArchiveFolder(){
   const msg = document.getElementById('archive-status-msg');
   try{
     await pickAndStoreArchiveRoot();
+    const rootPath = window.prompt("Enganxa el cami complet d'aquesta carpeta (el que surt a la barra d'adreces de l'Explorador):", getArchiveRootPath());
+    if(rootPath) setArchiveRootPath(rootPath.trim());
     msg.textContent = 'Carpeta d\'arxiu actualitzada.';
   }catch(e){
     if(e.name === 'AbortError'){ msg.textContent = ''; return; }
