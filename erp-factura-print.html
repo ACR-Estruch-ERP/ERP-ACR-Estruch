@@ -345,7 +345,7 @@ async function archiveAndMail(){
 
     if(_currentCli && _currentCli.email){
       const subject = encodeURIComponent(`Factura ${_currentInv.no_factura} - ACR Estruch`);
-      const body = encodeURIComponent(`Bon dia,\n\nAdjuntem la factura ${_currentInv.no_factura}.\n\nSalutacions,\nACR Estruch`);
+      const body = encodeURIComponent(`Bon dia,\n\nAdjunt us fem arribar la factura ${_currentInv.no_factura}.\n`);
       window.location.href = `mailto:${_currentCli.email}?subject=${subject}&body=${body}`;
     } else {
       msg.textContent += ' — el client no té email a la fitxa, no s\'obre cap esborrany.';
