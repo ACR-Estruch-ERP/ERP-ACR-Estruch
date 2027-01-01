@@ -50,6 +50,7 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ec
 .fra-table th:nth-child(7){text-align:left}
 
 .fra-table tfoot td{font-weight:700;border-top:.8px solid #888;padding-top:1.8mm;color:#595959;font-size:7.5pt}
+.fra-table tr.total-final td{font-weight:700;border-top:.8px solid #888;padding-top:1.8mm;color:#595959;font-size:7.5pt}
 
 /* Estat icon (mateix patró que factures cobrades/pendents) */
 .estat-ico{display:inline-flex;align-items:center;justify-content:center;width:11px;height:11px;border-radius:50%;font-size:7.5px;font-weight:900;line-height:1;color:#fff;vertical-align:middle}
@@ -178,6 +179,7 @@ function applyFilter(){
     return;
   }
 
+  tfoot.innerHTML='';
   tbody.innerHTML=rows.map(p=>`<tr>
     <td>${fmtIdPJ(p.IdPJ)}</td>
     <td title="${p.Descripcio||''}">${p.Descripcio||'—'}</td>
@@ -186,8 +188,7 @@ function applyFilter(){
     <td>${p.mercat_desti||'—'}</td>
     <td>${fDate(p.data_entrada)}</td>
     <td>${estatIco(p.estat)}</td>
-  </tr>`).join('');
-  tfoot.innerHTML=`<tr><td colspan="7" style="font-style:italic">Total projectes: ${rows.length}</td></tr>`;
+  </tr>`).join('') + `<tr class="total-final"><td colspan="7" style="font-style:italic">Total projectes: ${rows.length}</td></tr>`;
   document.getElementById('ctrl-status').textContent=`${rows.length} projectes`;
   const now = new Date();
   const stamp = `${now.toLocaleDateString('ca-ES')} ${now.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})}`;

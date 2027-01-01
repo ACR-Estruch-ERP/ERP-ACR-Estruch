@@ -68,7 +68,8 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#F4F6
 /* Espai entre subtotal i primer registre del mes següent */
 .fra-table tr.grp-first td{padding-top:3.5mm}
 
-/* Una sola ratlla fina just abans dels totals */
+/* Una sola ratlla fina just abans dels totals (ara a tbody, no a tfoot, perque nomes surti a l'ultima pagina) */
+.fra-table tr.total-final td{font-weight:700;border-top:.8px solid #888;padding-top:1.8mm;color:#595959;font-size:7.5pt}
 .fra-table tfoot td{font-weight:700;border-top:.8px solid #888;padding-top:1.8mm;color:#595959;font-size:7.5pt}
 
 </style>
@@ -270,7 +271,7 @@ function rowHtml(inv, extraClass='') {
   const conceptTd = showConcepte
     ? `<td>${(inv.factura_lines||[]).slice().sort((a,b)=>(a.ordre||0)-(b.ordre||0)).map(l=>l.descripcio).filter(Boolean).join('; ') || '—'}</td>`
     : '';
-  return `<tr${cls}>
+  return `<tr${cls} data-kind="data" data-base="${base}" data-iva="${iva}" data-irpf="${irpf}" data-total="${total}">
     <td>${codi}</td>
     <td>${client}</td>
     <td>${inv.no_factura || ''}</td>
@@ -286,7 +287,7 @@ function rowHtml(inv, extraClass='') {
 }
 
 function subtotalHtml(n, base, iva, irpf, total) {
-  return `<tr class="subtotal">
+  return `<tr class="subtotal" data-kind="subtotal">
     <td class="lbl" colspan="${showConcepte ? 6 : 5}">No.factures: ${n}</td>
     <td class="r">${fN(base)}</td>
     <td class="r">${fN(iva)}</td>
@@ -296,9 +297,82 @@ function subtotalHtml(n, base, iva, irpf, total) {
   </tr>`;
 }
 
+function sumaPaginaRow(label, base, iva, irpf, total, forceBreak) {
+  const tr = document.createElement('tr');
+  tr.className = 'subtotal suma-pagina';
+  if (forceBreak) tr.setAttribute('style', 'page-break-before:always;break-before:page');
+  tr.innerHTML = `
+    <td class="lbl" colspan="${showConcepte ? 6 : 5}" style="font-style:italic">${label}</td>
+    <td class="r">${fN(base)}</td>
+    <td class="r">${fN(iva)}</td>
+    <td class="r">${irpf ? '-' + fN(irpf) : fN(0)}</td>
+    <td class="r">${fN(total)}</td>
+    <td></td>`;
+  return tr;
+}
+
+// Insereix "Suma i segueix" / "Suma anterior" allà on el contingut real
+// no cap en una pàgina impresa, i deixa el total final nomes a l'ultima
+// fila (evita que es repeteixi, com passava amb <tfoot>).
+function paginateAndTotal(rowsCount, totBase, totIva, totIrpf, totTotal) {
+  const tbody = document.getElementById('fra-tbody');
+  const theadEl = document.querySelector('.fra-table thead');
+  const rows = Array.from(tbody.children);
+  if (!rows.length) {
+    tbody.appendChild(totalFinalRow(rowsCount, totBase, totIva, totIrpf, totTotal));
+    return;
+  }
+
+  const MM_PX = 96 / 25.4;
+  const PAGE_CONTENT_MM = 210 - 8 - 16; // @page{size:A4 landscape;margin:8mm 14mm 16mm 14mm}
+  const SAFETY_MM = 4;
+  const headerHeight = theadEl.getBoundingClientRect().height;
+  const bodyBudget = (PAGE_CONTENT_MM - SAFETY_MM) * MM_PX - headerHeight;
+  const sumaRowHeight = rows[0].getBoundingClientRect().height;
+  const effectiveBudget = bodyBudget - sumaRowHeight;
+
+  let accumulated = 0;
+  let runBase = 0, runIva = 0, runIrpf = 0, runTotal = 0;
+
+  rows.forEach(tr => {
+    const h = tr.getBoundingClientRect().height;
+    if (accumulated + h > effectiveBudget) {
+      const segueix  = sumaPaginaRow('Suma i segueix', runBase, runIva, runIrpf, runTotal, false);
+      const anterior = sumaPaginaRow('Suma anterior',  runBase, runIva, runIrpf, runTotal, true);
+      tbody.insertBefore(segueix, tr);
+      tbody.insertBefore(anterior, tr);
+      accumulated = anterior.getBoundingClientRect().height;
+    }
+    accumulated += h;
+    if (tr.dataset.kind === 'data') {
+      runBase  += parseFloat(tr.dataset.base)  || 0;
+      runIva   += parseFloat(tr.dataset.iva)   || 0;
+      runIrpf  += parseFloat(tr.dataset.irpf)  || 0;
+      runTotal += parseFloat(tr.dataset.total) || 0;
+    }
+  });
+
+  tbody.appendChild(totalFinalRow(rowsCount, totBase, totIva, totIrpf, totTotal));
+}
+
+function totalFinalRow(rowsCount, totBase, totIva, totIrpf, totTotal) {
+  const tr = document.createElement('tr');
+  tr.className = 'total-final';
+  tr.innerHTML = `
+    <td colspan="4" style="font-style:italic">Total facturas: ${rowsCount}</td>
+    <td colspan="${showConcepte ? 2 : 1}"></td>
+    <td class="r">${fN(totBase)}</td>
+    <td class="r">${fN(totIva)}</td>
+    <td class="r">${totIrpf ? '-' + fN(totIrpf) : fN(0)}</td>
+    <td class="r">${fN(totTotal)}</td>
+    <td></td>`;
+  return tr;
+}
+
 function renderTable(rows) {
   const tbody = document.getElementById('fra-tbody');
   const tfoot = document.getElementById('fra-tfoot');
+  tfoot.innerHTML = '';
   let html = '';
   let totBase = 0, totIva = 0, totIrpf = 0, totTotal = 0;
 
@@ -338,15 +412,7 @@ function renderTable(rows) {
   }
 
   tbody.innerHTML = html;
-  tfoot.innerHTML = `<tr>
-    <td colspan="4" style="font-style:italic">Total facturas: ${rows.length}</td>
-    <td colspan="${showConcepte ? 2 : 1}"></td>
-    <td class="r">${fN(totBase)}</td>
-    <td class="r">${fN(totIva)}</td>
-    <td class="r">${totIrpf ? '-' + fN(totIrpf) : fN(0)}</td>
-    <td class="r">${fN(totTotal)}</td>
-    <td></td>
-  </tr>`;
+  paginateAndTotal(rows.length, totBase, totIva, totIrpf, totTotal);
 }
 
 // ── Start ──────────────────────────────────────────────────────────────────

@@ -58,6 +58,8 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#e9ec
 .fra-table tr.subtotal td.lbl{font-size:7pt;color:#aaa;font-weight:400;font-style:normal}
 .fra-table tr.grp-first td{padding-top:3.5mm}
 .fra-table tfoot td{font-weight:700;border-top:.8px solid #888;padding-top:1.8mm;color:#595959;font-size:7.5pt}
+/* Total final a tbody (no a tfoot, perque nomes surti a l'ultima pagina) */
+.fra-table tr.total-final td{font-weight:700;border-top:.8px solid #888;padding-top:1.8mm;color:#595959;font-size:7.5pt}
 
 /* ── FOOTER ── */
 .doc-footer{position:fixed;bottom:10mm;left:14mm;right:14mm;display:flex;align-items:baseline;justify-content:space-between;font-size:7pt;color:#aaa;font-family:'Segoe UI',Arial,sans-serif}
@@ -211,7 +213,7 @@ function rowHtml(inv, extraClass='') {
   const codi   = inv.clients?.codi || inv.id_client || '';
   const client = inv.clients?.rao_social || '';
   const cls = extraClass ? ` class="${extraClass}"` : '';
-  return `<tr${cls}>
+  return `<tr${cls} data-kind="data" data-imp="${imp}" data-cob="${cob}">
     <td>${codi}</td>
     <td>${client}</td>
     <td>${inv.no_factura || ''}</td>
@@ -225,12 +227,77 @@ function rowHtml(inv, extraClass='') {
 }
 
 function subtotalHtml(n, imp, cob, pend) {
-  return `<tr class="subtotal">
+  return `<tr class="subtotal" data-kind="subtotal">
     <td class="lbl" colspan="6">No.factures: ${n}</td>
     <td class="r">${fN(imp)}</td>
     <td class="r">${fN(cob)}</td>
     <td class="r">${fN(pend)}</td>
   </tr>`;
+}
+
+function sumaPaginaRow(label, imp, cob, pend, forceBreak) {
+  const tr = document.createElement('tr');
+  tr.className = 'subtotal suma-pagina';
+  if (forceBreak) tr.setAttribute('style', 'page-break-before:always;break-before:page');
+  tr.innerHTML = `
+    <td class="lbl" colspan="6" style="font-style:italic">${label}</td>
+    <td class="r">${fN(imp)}</td>
+    <td class="r">${fN(cob)}</td>
+    <td class="r">${fN(pend)}</td>`;
+  return tr;
+}
+
+function totalFinalRow(rowsCount, totImp, totCob, totPend) {
+  const tr = document.createElement('tr');
+  tr.className = 'total-final';
+  tr.innerHTML = `
+    <td colspan="6" style="font-style:italic">Total factures: ${rowsCount}</td>
+    <td class="r">${fN(totImp)}</td>
+    <td class="r">${fN(totCob)}</td>
+    <td class="r">${fN(totPend)}</td>`;
+  return tr;
+}
+
+// Insereix "Suma i segueix" / "Suma anterior" allà on el contingut real
+// no cap en una pàgina impresa, i deixa el total final nomes a l'ultima
+// fila (evita que es repeteixi, com passava amb <tfoot>).
+function paginateAndTotal(rowsCount, totImp, totCob, totPend) {
+  const tbody = document.getElementById('fra-tbody');
+  const theadEl = document.querySelector('.fra-table thead');
+  const rows = Array.from(tbody.children);
+  if (!rows.length) {
+    tbody.appendChild(totalFinalRow(rowsCount, totImp, totCob, totPend));
+    return;
+  }
+
+  const MM_PX = 96 / 25.4;
+  const PAGE_CONTENT_MM = 210 - 8 - 16; // @page{size:A4 landscape;margin:8mm 14mm 16mm 14mm}
+  const SAFETY_MM = 4;
+  const headerHeight = theadEl.getBoundingClientRect().height;
+  const bodyBudget = (PAGE_CONTENT_MM - SAFETY_MM) * MM_PX - headerHeight;
+  const sumaRowHeight = rows[0].getBoundingClientRect().height;
+  const effectiveBudget = bodyBudget - sumaRowHeight;
+
+  let accumulated = 0;
+  let runImp = 0, runCob = 0;
+
+  rows.forEach(tr => {
+    const h = tr.getBoundingClientRect().height;
+    if (accumulated + h > effectiveBudget) {
+      const segueix  = sumaPaginaRow('Suma i segueix', runImp, runCob, runImp - runCob, false);
+      const anterior = sumaPaginaRow('Suma anterior',  runImp, runCob, runImp - runCob, true);
+      tbody.insertBefore(segueix, tr);
+      tbody.insertBefore(anterior, tr);
+      accumulated = anterior.getBoundingClientRect().height;
+    }
+    accumulated += h;
+    if (tr.dataset.kind === 'data') {
+      runImp += parseFloat(tr.dataset.imp) || 0;
+      runCob += parseFloat(tr.dataset.cob) || 0;
+    }
+  });
+
+  tbody.appendChild(totalFinalRow(rowsCount, totImp, totCob, totPend));
 }
 
 function renderTable(rows) {
@@ -278,13 +345,9 @@ function renderTable(rows) {
     totPend = totImp - totCob;
   }
 
+  tfoot.innerHTML = '';
   tbody.innerHTML = html;
-  tfoot.innerHTML = `<tr>
-    <td colspan="6" style="font-style:italic">Total factures: ${rows.length}</td>
-    <td class="r">${fN(totImp)}</td>
-    <td class="r">${fN(totCob)}</td>
-    <td class="r">${fN(totPend)}</td>
-  </tr>`;
+  paginateAndTotal(rows.length, totImp, totCob, totPend);
 }
 
 // ── Start ──────────────────────────────────────────────────────────────────
