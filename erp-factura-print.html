@@ -125,7 +125,10 @@
 
 <button class="btn-print" onclick="window.print()">Imprimir</button>
 <button class="btn-archive" id="btn-archive" style="display:none" onclick="archiveAndMail()">📁 Arxiva i prepara correu</button>
-<div class="archive-status" id="archive-status"></div>
+<div class="archive-status" id="archive-status">
+  <div id="archive-status-msg"></div>
+  <a href="#" id="link-change-folder" style="display:none;color:#555" onclick="changeArchiveFolder();return false">canviar carpeta d'arxiu…</a>
+</div>
 
 <div id="pages"></div>
 
@@ -321,34 +324,49 @@ let _currentInv = null, _currentCli = null;
 async function archiveAndMail(){
   if(!_currentInv) return;
   const btn    = document.getElementById('btn-archive');
-  const status = document.getElementById('archive-status');
+  const msg    = document.getElementById('archive-status-msg');
+  const link   = document.getElementById('link-change-folder');
   const orig   = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Arxivant…'; status.textContent = '';
+  btn.disabled = true; btn.textContent = 'Arxivant…'; msg.textContent = '';
+  link.style.display = '';
   try{
     const pageEl = document.querySelector('#pages .page');
     const filename = `${_currentInv.data_fra}_${_currentInv.no_factura}.pdf`;
-    const rel = await archivePageAsPdf(pageEl, {
-      tipus: 'Emeses',
-      dataIso: _currentInv.data_fra,
-      filename,
-    });
+    let rel;
+    try{
+      rel = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
+    }catch(e){
+      // La carpeta recordada pot haver-se mogut/esborrat: oblida-la i torna a demanar-ne una.
+      await resetArchiveRootHandle();
+      rel = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
+    }
     btn.textContent = '✓ Arxivat';
-    status.textContent = `Desat a: ${rel}`;
+    msg.textContent = `Desat a: ${rel}`;
 
     if(_currentCli && _currentCli.email){
-      const subject = encodeURIComponent(`Factura ${_currentInv.no_factura} — ACR Estruch`);
+      const subject = encodeURIComponent(`Factura ${_currentInv.no_factura} - ACR Estruch`);
       const body = encodeURIComponent(`Bon dia,\n\nAdjuntem la factura ${_currentInv.no_factura}.\n\nSalutacions,\nACR Estruch`);
       window.location.href = `mailto:${_currentCli.email}?subject=${subject}&body=${body}`;
     } else {
-      status.textContent += ' — el client no té email a la fitxa, no s\'obre cap esborrany.';
+      msg.textContent += ' — el client no té email a la fitxa, no s\'obre cap esborrany.';
     }
   }catch(e){
     console.error(e);
-    status.textContent = 'Error: ' + e.message;
+    msg.textContent = 'Error: ' + e.message;
     btn.textContent = orig;
   }finally{
     btn.disabled = false;
     setTimeout(()=>{ if(btn.textContent==='✓ Arxivat') btn.textContent = orig; }, 4000);
+  }
+}
+
+async function changeArchiveFolder(){
+  const msg = document.getElementById('archive-status-msg');
+  try{
+    await resetArchiveRootHandle();
+    msg.textContent = 'Carpeta oblidada. El proper clic a "Arxiva" et demanarà triar-ne una de nova.';
+  }catch(e){
+    msg.textContent = 'Error: ' + e.message;
   }
 }
 
@@ -389,6 +407,7 @@ async function load(){
       _currentInv = inv;
       _currentCli = cliArr[0] || null;
       document.getElementById('btn-archive').style.display = '';
+      document.getElementById('link-change-folder').style.display = '';
     }catch(e){
       console.error(e);
       container.innerHTML = errPage('Error: '+e.message);
