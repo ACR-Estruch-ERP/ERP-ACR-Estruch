@@ -114,6 +114,12 @@ async function writeBlobToDir(dir, filename, blob) {
 // <arrel>/<tipus>/<any>/Q<trimestre>/<filename>. Torna la ruta relativa.
 async function archivePageAsPdf(pageEl, { tipus, dataIso, filename }) {
   const root = await getArchiveRootHandle();
+  // Salvaguarda: si la carpeta arrel recordada sembla ja ser una subcarpeta
+  // Emeses/Rebudes/any/trimestre (p.ex. perque es va triar per error en un
+  // re-picker de permisos), aturem-nos abans de crear-hi un niu duplicat.
+  if (/^(Emeses|Rebudes)$/i.test(root.name) || /^Q[1-4]$/i.test(root.name) || /^\d{4}$/.test(root.name)) {
+    throw new Error(`La carpeta arrel sembla incorrecta ("${root.name}"). Cal triar la carpeta de nivell superior (no "Emeses", ni l'any, ni "Q1"..."Q4"). Usa l'enllaç "canviar carpeta d'arxiu".`);
+  }
   const any  = dataIso.slice(0, 4);
   const q    = quarterOf(dataIso);
   const dir  = await ensureSubdir(root, tipus, any, q);
@@ -126,5 +132,5 @@ async function archivePageAsPdf(pageEl, { tipus, dataIso, filename }) {
   }).from(pageEl).outputPdf('blob');
 
   await writeBlobToDir(dir, filename, blob);
-  return `${tipus}/${any}/${q}/${filename}`;
+  return `${tipus}/${any}/${q}/${filename}|${root.name}`;
 }

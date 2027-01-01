@@ -332,16 +332,19 @@ async function archiveAndMail(){
   try{
     const pageEl = document.querySelector('#pages .page');
     const filename = `${_currentInv.data_fra}_${_currentInv.no_factura}.pdf`;
-    let rel;
+    let raw;
     try{
-      rel = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
+      raw = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
     }catch(e){
+      // Avis de carpeta incorrecta: no reintentis sol, cal que l'usuari la corregeixi.
+      if(e.message && e.message.startsWith('La carpeta arrel sembla incorrecta')) throw e;
       // La carpeta recordada pot haver-se mogut/esborrat: oblida-la i torna a demanar-ne una.
       await resetArchiveRootHandle();
-      rel = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
+      raw = await archivePageAsPdf(pageEl, { tipus: 'Emeses', dataIso: _currentInv.data_fra, filename });
     }
+    const [rel, rootName] = raw.split('|');
     btn.textContent = '✓ Arxivat';
-    msg.textContent = `Desat a: ${rel}`;
+    msg.textContent = `Desat a: ${rel} (arrel: ${rootName})`;
 
     let rootPath = getArchiveRootPath();
     if(!rootPath){
