@@ -171,7 +171,7 @@ async function loadData() {
   document.getElementById('ctrl-status').textContent = '';
 
   try {
-    let qs = `select=*,clients(codi,rao_social)&estat=neq.COBRAT&estat=neq.ANULADA&estat=neq.RECTIFICATIVA&order=no_factura.asc,data_fra.asc`;
+    let qs = `select=*,clients(codi,rao_social)&estat=neq.COBRAT&estat=neq.ANULADA&estat=neq.RECTIFICATIVA&anulada_per=is.null&order=data_fra.asc,no_factura.asc`;
     if (clientId) qs += `&id_client=eq.${clientId}`;
     const allRows = await sbGet('factures', qs);
     // Filtre addicional per import real pendent: exclou factures on l'estat

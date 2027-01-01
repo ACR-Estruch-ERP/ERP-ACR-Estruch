@@ -55,6 +55,7 @@ body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;background:#F4F6
 .estat-ico.cobrat{background:#28a745}
 .estat-ico.pendent{background:#dc3545}
 .estat-ico.parcial{background:#fd7e14}
+.estat-ico.compensat{background:#6c757d}
 
 /* Monthly subtotal row — igual que el total general */
 .fra-table tr.subtotal td{background:none;font-weight:700;border:none;color:#595959;padding-top:.8mm;padding-bottom:.8mm;font-size:7.5pt}
@@ -215,7 +216,7 @@ async function loadData() {
   document.getElementById('ctrl-status').textContent = '';
 
   try {
-    let qs = `select=*,clients(rao_social,codi),factura_lines(import_linia,descripcio,ordre)&order=no_factura.asc,data_fra.asc`;
+    let qs = `select=*,clients(rao_social,codi),factura_lines(import_linia,descripcio,ordre)&order=data_fra.asc,no_factura.asc`;
     if (from) qs += `&data_fra=gte.${from}`;
     if (to)   qs += `&data_fra=lte.${to}`;
     if (clientId) qs += `&id_client=eq.${clientId}`;
@@ -243,6 +244,7 @@ async function loadData() {
 }
 
 function estatIco(inv) {
+  if (inv.anulada_per || inv.rectifica_factura) return '<span class="estat-ico compensat">=</span>';
   const estat  = inv.estat;
   const total  = parseFloat(inv.total_factura) || 0;
   const cobrat = parseFloat(inv.import_cobrat) || 0;
