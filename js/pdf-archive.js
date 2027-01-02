@@ -90,19 +90,25 @@ async function writeBlobToDir(dir, filename, blob) {
   await writable.close();
 }
 
-// Arxiva un element .page (ja renderitzat a la pagina) com a PDF dins
-// <arrel>/<tipus>/<any>/Q<trimestre>/<filename>. Torna la ruta relativa.
-async function archivePageAsPdf(pageEl, { tipus, dataIso, filename }) {
+// Torna el directori <arrel>/<tipus>/<any>/Q<trimestre>, creant-lo si cal.
+// Salvaguarda: si la carpeta arrel recordada sembla ja ser una subcarpeta
+// Emeses/Rebudes/any/trimestre (p.ex. perque es va triar per error en un
+// re-picker de permisos), aturem-nos abans de crear-hi un niu duplicat.
+async function _resolveArchiveDir(tipus, dataIso) {
   const root = await getArchiveRootHandle();
-  // Salvaguarda: si la carpeta arrel recordada sembla ja ser una subcarpeta
-  // Emeses/Rebudes/any/trimestre (p.ex. perque es va triar per error en un
-  // re-picker de permisos), aturem-nos abans de crear-hi un niu duplicat.
   if (/^(Emeses|Rebudes)$/i.test(root.name) || /^Q[1-4]$/i.test(root.name) || /^\d{4}$/.test(root.name)) {
     throw new Error(`La carpeta arrel sembla incorrecta ("${root.name}"). Cal triar la carpeta de nivell superior (no "Emeses", ni l'any, ni "Q1"..."Q4"). Usa l'enllaç "canviar carpeta d'arxiu".`);
   }
-  const any  = dataIso.slice(0, 4);
-  const q    = quarterOf(dataIso);
-  const dir  = await ensureSubdir(root, tipus, any, q);
+  const any = dataIso.slice(0, 4);
+  const q   = quarterOf(dataIso);
+  const dir = await ensureSubdir(root, tipus, any, q);
+  return { dir, any, q, rootName: root.name };
+}
+
+// Arxiva un element .page (ja renderitzat a la pagina) com a PDF dins
+// <arrel>/<tipus>/<any>/Q<trimestre>/<filename>. Torna la ruta relativa.
+async function archivePageAsPdf(pageEl, { tipus, dataIso, filename }) {
+  const { dir, any, q, rootName } = await _resolveArchiveDir(tipus, dataIso);
 
   const blob = await html2pdf().set({
     margin: 0,
@@ -114,8 +120,20 @@ async function archivePageAsPdf(pageEl, { tipus, dataIso, filename }) {
   await writeBlobToDir(dir, filename, blob);
   return {
     rel: `${tipus}/${any}/${q}/${filename}`,
-    rootName: root.name,
+    rootName,
     filename,
     blob,
+  };
+}
+
+// Arxiva un fitxer ja existent (p.ex. el PDF d'un proveidor) dins
+// <arrel>/<tipus>/<any>/Q<trimestre>/<filename>. Torna la ruta relativa.
+async function archiveExistingFile(file, { tipus, dataIso, filename }) {
+  const { dir, any, q, rootName } = await _resolveArchiveDir(tipus, dataIso);
+  await writeBlobToDir(dir, filename, file);
+  return {
+    rel: `${tipus}/${any}/${q}/${filename}`,
+    rootName,
+    filename,
   };
 }

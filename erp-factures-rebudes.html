@@ -323,6 +323,13 @@ input[type=number]{-moz-appearance:textfield}
         </div>
       </div>
 
+      <!-- PDF PROVEÏDOR -->
+      <div class="fg" style="margin-bottom:16px">
+        <label>Fitxer de la factura (PDF o escaneig del proveïdor)</label>
+        <input type="file" id="m-pdf" accept="application/pdf,image/*" onchange="onPdfSelected(event)">
+        <div id="m-pdf-status" style="font-size:11px;color:var(--muted);margin-top:4px"></div>
+      </div>
+
       <!-- PROVEÏDOR -->
       <div style="margin-bottom:16px">
         <div class="sec" style="margin-bottom:10px">Proveïdor</div>
@@ -551,6 +558,7 @@ input[type=number]{-moz-appearance:textfield}
 
 <div id="toast"></div>
 
+<script src="js/pdf-archive.js"></script>
 <script src="js/neon-client.js"></script>
 <script>
 const PIN='1234';
@@ -838,6 +846,9 @@ async function openModal(id){
 function closeModal(){ document.getElementById('overlay').classList.remove('open'); curId=null; curPagaments=[]; }
 
 function fillForm(fr){
+  document.getElementById('m-pdf').value='';
+  document.getElementById('m-pdf-status').textContent='';
+  _selectedPdfFile=null;
   const s=(id,v)=>{const el=document.getElementById(id);if(el)el.value=(v??'')};
   s('m-no',fr.no_seriefra); s('m-no-prov',fr.no_fra_prov); setEstatSel('m-estat',estatCode(fr.estat));
   s('m-prov',fr.codi_prov); s('m-data',fr.data_fra); s('m-termini',fr.data_termini1);
@@ -882,7 +893,18 @@ function resetForm(){
   document.getElementById('m-cte-irpf').value='473';
   document.getElementById('m-assentat').checked=false;
   document.getElementById('m-notes').value='';
+  document.getElementById('m-pdf').value='';
+  document.getElementById('m-pdf-status').textContent='';
+  _selectedPdfFile=null;
   curBi=0; updateBadge(); recalc(); renderPagaments();
+}
+
+let _selectedPdfFile=null;
+function onPdfSelected(e){
+  _selectedPdfFile=e.target.files[0]||null;
+  document.getElementById('m-pdf-status').textContent=_selectedPdfFile
+    ? `Es desarà a Rebudes/<any>/Q<trimestre> en guardar la factura.`
+    : '';
 }
 
 function updateBadge(){
@@ -1206,7 +1228,18 @@ async function saveFactura(){
       const pags=curPagaments.map(p=>({...p,id_factura:newId}));
       await sbPost('pagaments_proveidors',pags);
     }
-    toast('Factura guardada','ok');
+    if(_selectedPdfFile){
+      try{
+        const ext = (_selectedPdfFile.name.split('.').pop() || 'pdf').toLowerCase();
+        const filename = `${dataFra}_${noFra}.${ext}`;
+        const res = await archiveExistingFile(_selectedPdfFile, { tipus:'Rebudes', dataIso: dataFra, filename });
+        toast(`Factura guardada i PDF arxivat a ${res.rel}`,'ok');
+      }catch(e){
+        toast(`Factura guardada, pero no s'ha pogut arxivar el PDF: ${e.message}`,'err');
+      }
+    } else {
+      toast('Factura guardada','ok');
+    }
     await loadFactures();
     closeModal();
   }catch(e){ toast('Error: '+e.message,'err'); }
