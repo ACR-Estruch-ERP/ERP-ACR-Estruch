@@ -570,8 +570,7 @@ let allFra=[], allProv=[], curId=null, curPagaments=[], curBi=0;
 function parseAmt(s){
   s=String(s||'').trim().replace(/\s/g,'').replace('€','');
   if(!s||s==='—')return 0;
-  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
-  return parseFloat(s)||0;
+  return parseEuroNum(s);
 }
 function fmtBlurAmt(id){
   const el=document.getElementById(id);if(!el)return;
@@ -914,20 +913,39 @@ function updateBadge(){
 }
 
 // ── FORMAT NUMÈRIC ──
-function parseN(id){
-  const v=(document.getElementById(id).value||'').replace(/\./g,'').replace(',','.');
+// Interpreta un numero escrit a ma: si hi ha coma, el punt es separador de milers
+// (convencio catala/espanyol). Si nomes hi ha punt(s), es mira quants digits hi ha
+// despres de l'ultim: 1-2 -> es un punt decimal (p.ex. tecla numerica "7.75");
+// 3 -> separador de milers (p.ex. "1.234").
+function parseEuroNum(raw){
+  let v=(raw||'').trim();
+  if(!v) return 0;
+  if(v.includes(',')){
+    v=v.replace(/\./g,'').replace(',','.');
+  } else {
+    const dots=(v.match(/\./g)||[]).length;
+    if(dots===1){
+      const after=v.split('.')[1];
+      if(after.length>=3) v=v.replace(/\./g,'');
+    } else if(dots>1){
+      v=v.replace(/\./g,'');
+    }
+  }
   return parseFloat(v)||0;
+}
+function parseN(id){
+  return parseEuroNum(document.getElementById(id).value);
 }
 function fmtN(v,dec=2){
   const n=parseFloat(v)||0;
   return n?n.toLocaleString('ca-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec}):'';
 }
 function numFocus(el){
-  const v=parseFloat((el.value||'').replace(/\./g,'').replace(',','.'));
+  const v=parseEuroNum(el.value);
   el.value=v||''; el.select();
 }
 function numBlur(el,dec=2){
-  const v=parseFloat((el.value||'').replace(/\./g,'').replace(',','.'))||0;
+  const v=parseEuroNum(el.value);
   el.value=v?v.toLocaleString('ca-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec}):'';
 }
 
